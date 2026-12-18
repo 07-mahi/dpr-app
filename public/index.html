@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Daily Progress Report</title>
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#1F4E78" />
+<link rel="apple-touch-icon" href="/icons/icon-192.png" />
+<link rel="icon" href="/icons/icon-192.png" />
+<link rel="stylesheet" href="style.css" />
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+  <div id="authGate" class="authGate">
+    <div class="authCard">
+      <h1>Daily Progress Report</h1>
+      <div class="authTabs">
+        <button id="tabLogin" class="authTab activeAuthTab">Log in</button>
+        <button id="tabSignup" class="authTab">Sign up</button>
+      </div>
+      <form id="loginForm" class="authForm">
+        <input id="loginEmail" type="email" placeholder="Email" autocomplete="email" required />
+        <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required />
+        <button type="submit" class="primaryBtn wide">Log in</button>
+      </form>
+      <form id="signupForm" class="authForm hidden">
+        <input id="signupName" type="text" placeholder="Your name" autocomplete="name" required />
+        <input id="signupEmail" type="email" placeholder="Email" autocomplete="email" required />
+        <input id="signupPassword" type="password" placeholder="Password (min 8 characters)" autocomplete="new-password" required />
+        <button type="submit" class="primaryBtn wide">Create account</button>
+      </form>
+      <div class="authDivider"><span>or</span></div>
+      <div id="googleBtnContainer" class="googleBtnContainer"></div>
+      <p id="authError" class="authError hidden"></p>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="sidebar-title">
+        <div>Daily progress report</div>
+        <div id="userTag" class="userTag"></div>
+      </div>
+      <nav class="navLinks">
+        <button class="navLink" id="newLinkBtn"><span class="navIcon">+</span> New</button>
+        <button class="navLink" id="projectsLinkBtn"><span class="navIcon">&#9638;</span> Projects</button>
+      </nav>
+      <div class="recentsHeader">Recents</div>
+      <div id="recentsList" class="recentsList"></div>
+      <div class="sidebar-footer">
+        <button id="logoutBtn" class="ghostBtn wide">Log out</button>
+        <button id="generateBtn" class="primaryBtn wide" disabled>Generate report</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="mainTopbar">
+        <div id="activeSessionLabel" class="activeSessionLabel"></div>
+        <div class="progressWrap">
+          <button id="progressPill" class="progressPill">
+            <span id="progressPillText">0 / 0</span><span class="chev">&#9662;</span>
+          </button>
+          <div id="progressDropdown" class="progressDropdown hidden">
+            <div id="progressTabs" class="progressTabs"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="newView" class="newView hidden">
+        <div class="projectsTopbar">
+          <h2>New report</h2>
+          <div class="projectsTopbarActions">
+            <div class="searchBox">
+              <span class="searchIcon">&#128269;</span>
+              <input id="newSearchInput" type="text" placeholder="Search projects" />
+            </div>
+            <button id="showNewProjectFromNewBtn" class="accentBtn">New project</button>
+          </div>
+        </div>
+        <p class="navHint">Pick a project below to start today's report for it.</p>
+        <div id="newProjectsGrid" class="projectsGrid"></div>
+      </div>
+
+      <div id="projectsView" class="projectsView hidden">
+        <div id="projectsGridState">
+          <div class="projectsTopbar">
+            <h2>Projects</h2>
+            <div class="projectsTopbarActions">
+              <div class="searchBox">
+                <span class="searchIcon">&#128269;</span>
+                <input id="projectSearchInput" type="text" placeholder="Search projects" />
+              </div>
+              <select id="projectSortSelect">
+                <option value="lastActivity">Sort by: Last updated</option>
+                <option value="name">Sort by: Name</option>
+              </select>
+              <button id="showNewProjectFormBtn" class="accentBtn">New project</button>
+            </div>
+          </div>
+          <div id="projectsGrid" class="projectsGrid"></div>
+        </div>
+
+        <div id="projectDetailState" class="hidden">
+          <button id="backToProjectsBtn" class="backLink">&larr; Projects</button>
+          <div class="projectDetailHead">
+            <div>
+              <h2 id="projectDetailName"></h2>
+              <div id="projectDetailMeta" class="itemMeta"></div>
+            </div>
+            <button id="detailNewReportBtn" class="accentBtn">+ New report</button>
+          </div>
+          <div class="recentsHeader" style="padding-left:0;">Reports</div>
+          <div id="projectDetailReports" class="scrollListLight"></div>
+        </div>
+      </div>
+
+      <div id="chatView" class="chatView">
+        <div id="chat" class="chat"></div>
+        <form id="answerForm" class="answerForm hidden">
+          <input id="answerInput" type="text" autocomplete="off" placeholder="Type your answer..." />
+          <button type="submit" id="sendBtn">Send</button>
+        </form>
+      </div>
+
+      <div id="reviewView" class="reviewView hidden">
+        <div class="reviewHeader">
+          <h2 id="reviewTitle"></h2>
+          <div class="reviewActions">
+            <button id="addMoreBtn">Add more</button>
+            <button id="editBtn">Edit</button>
+            <button id="backToChat">Back</button>
+          </div>
+        </div>
+        <div id="reviewBody" class="reviewBody"></div>
+        <div id="editActions" class="editActions hidden">
+          <button id="addRowBtn">Add row</button>
+          <button id="saveEditBtn" class="primary">Save changes</button>
+          <button id="cancelEditBtn">Cancel</button>
+        </div>
+      </div>
+
+      <div id="result" class="result hidden">
+        <h2>Report generated</h2>
+        <a id="excelLink" href="#" target="_blank">Download Excel</a>
+        <a id="pdfLink" href="#" target="_blank">Download PDF</a>
+        <button id="restartBtn">Back to New</button>
+      </div>
+    </main>
+  </div>
+
+  <div id="newProjectModal" class="modalOverlay hidden">
+    <div class="modalCard">
+      <div class="modalHeader">
+        <h2>New project</h2>
+        <button id="closeNewProjectModal">&#10005;</button>
+      </div>
+      <div class="modalBody">
+        <div class="newProjectForm">
+          <input id="projName" type="text" placeholder="Project / site name" />
+          <input id="projCompany" type="text" placeholder="Company" />
+          <input id="projPmc" type="text" placeholder="PMC" />
+          <div class="formRow">
+            <button id="saveProjectBtn" class="primaryBtn">Save</button>
+            <button id="cancelProjectBtn" class="ghostBtnLight">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+const fs = require('fs');
+const path = require('path');
+const ExcelJS = require('exceljs');
+const { cell, mergeTitle, sectionHeader, writeSection } = require('./xlsxHelpers');
+async function generateExcel(finalData, outPath) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('DPR');
+  const h = finalData.header;
+  const s = finalData.sections;
+  let row = 1;
+  mergeTitle(ws, row, 1, 9, 'DAILY PROGRESS REPORT'); row += 1;
+  [['Name of company', h.companyName], ['PMC', h.pmc], ['Name of project / site', h.siteName], ['Date', h.date]].forEach(([label, value]) => {
+    ws.mergeCells(row, 1, row, 3); cell(ws, row, 1, label, { bold: true });
+    ws.mergeCells(row, 4, row, 9); cell(ws, row, 4, value || ''); row += 1;
+  });
+  row += 1;
+  ({ nextRow: row } = writeSection(ws, row, "A. Day's Activities", ['Sr', 'Description', 'Unit', 'Estimated Qty', 'Qty Till Date', 'Qty Today', '% Comp.', 'Remarks'], s.activities, (sheet, r, item) => {
+    cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.unit || '', { align: 'center' });
+    cell(sheet, r, 4, item.estimatedQty ?? '', { align: 'center' }); cell(sheet, r, 5, item.qtyTillDate ?? '', { align: 'center' });
+    cell(sheet, r, 6, item.qtyToday ?? '', { align: 'center' });
+    cell(sheet, r, 7, { formula: `IFERROR(E${r}/D${r},0)` }, { align: 'center', numFmt: '0%' });
+    cell(sheet, r, 8, item.remarks || '');
+  }));
+  const mpStart = row;
+  ({ nextRow: row } = writeSection(ws, row, 'B. Buildingwise Manpower', ['Sr', 'Contractor', 'Carpenter', 'Carp. Helper', 'Barbender', 'Barb. Helper', 'Mason', 'Semi/Unskilled', 'Total'], s.manpower, (sheet, r, item) => {
+    cell(sheet, r, 2, item.contractor || '');
+    ['carpenter', 'carpenterHelper', 'barbender', 'barbenderHelper', 'mason', 'semiUnskilled'].forEach((k, idx) => { cell(sheet, r, 3 + idx, item[k] ?? 0, { align: 'center' }); });
+    cell(sheet, r, 9, { formula: `SUM(C${r}:H${r})` }, { align: 'center' });
+  }));
+  if (s.manpower.length) {
+    const dataStart = mpStart + 2; const dataEnd = dataStart + s.manpower.length - 1; const totalRowIdx = dataEnd + 1;
+    ws.mergeCells(totalRowIdx, 1, totalRowIdx, 2); cell(ws, totalRowIdx, 1, 'Total Nos', { bold: true, align: 'right' });
+    ['C', 'D', 'E', 'F', 'G', 'H'].forEach((col) => { cell(ws, totalRowIdx, ws.getColumn(col).number, { formula: `SUM(${col}${dataStart}:${col}${dataEnd})` }, { bold: true, align: 'center' }); });
+    row = totalRowIdx + 2;
+  }
+  ({ nextRow: row } = writeSection(ws, row, 'C. Material Status', ['Sr', 'Description', 'Unit', 'Total Received', 'Consumption', 'Balance', 'Remark'], s.materials, (sheet, r, item) => {
+    cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.unit || '', { align: 'center' });
+    cell(sheet, r, 4, item.received ?? 0, { align: 'center' }); cell(sheet, r, 5, item.consumption ?? 0, { align: 'center' });
+    cell(sheet, r, 6, { formula: `D${r}-E${r}` }, { align: 'center' }); cell(sheet, r, 7, item.remark || '');
+  }));
+  ({ nextRow: row } = writeSection(ws, row, 'D. Machinery', ['Sr', 'Name of Machinery', 'Nos', 'Work Done', 'Remark'], s.machinery, (sheet, r, item) => {
+    cell(sheet, r, 2, item.name || ''); cell(sheet, r, 3, item.nos ?? '', { align: 'center' }); cell(sheet, r, 4, item.workDone || ''); cell(sheet, r, 5, item.remark || '');
+  }));
+  ({ nextRow: row } = writeSection(ws, row, 'E. Special Site Visits', ['Sr', 'Firm', 'Visitor', 'Purpose'], s.siteVisits, (sheet, r, item) => {
+    cell(sheet, r, 2, item.firm || ''); cell(sheet, r, 3, item.visitor || ''); cell(sheet, r, 4, item.purpose || '');
+  }));
+  ({ nextRow: row } = writeSection(ws, row, 'F. Site Instruction', ['Sr', 'Instruction', 'Given By', 'Remarks'], s.instructions, (sheet, r, item) => {
+    cell(sheet, r, 2, item.instruction || ''); cell(sheet, r, 3, item.givenBy || ''); cell(sheet, r, 4, item.remarks || '');
+  }));
+  ({ nextRow: row } = writeSection(ws, row, 'G. Planned V/S Achieved', ['Sr', 'Planned', 'Achieved', 'Remarks'], s.plannedVsAchieved, (sheet, r, item) => {
+    cell(sheet, r, 2, item.planned || ''); cell(sheet, r, 3, item.achieved || ''); cell(sheet, r, 4, item.remarks || '');
+  }));
+  ({ nextRow: row } = writeSection(ws, row, 'H. Delay', ['Sr', 'Description', 'Reason for Delay'], s.delays, (sheet, r, item) => {
+    cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.reason || '');
+  }));
+  ({ nextRow: row } = writeSection(ws, row, 'I. Plan for Next Day', ['Sr', 'Description', 'Planned Qty', 'Unit', 'Resource Needed'], s.nextDayPlan, (sheet, r, item) => {
+    cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.plannedQty ?? '', { align: 'center' });
+    cell(sheet, r, 4, item.unit || '', { align: 'center' }); cell(sheet, r, 5, item.resourceNeeded || '');
+  }));
+  ({ nextRow: row } = writeSection(ws, row, 'J. Petty Cash', ['Sr', 'Description', 'Amount In', 'Expenditure', 'Balance'], s.pettyCash, (sheet, r, item, i) => {
+    cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.amountIn ?? 0, { align: 'center' }); cell(sheet, r, 4, item.expenditure ?? 0, { align: 'center' });
+    const formula = i === 0 ? `C${r}-D${r}` : `E${r - 1}+C${r}-D${r}`;
+    cell(sheet, r, 5, { formula }, { align: 'center' });
+  }));
+  sectionHeader(ws, row, 1, 9, 'K. Site Images'); row += 1;
+  const grouped = {};
+  (s.siteImages || []).forEach((img) => { const tag = img.building || 'Untagged'; (grouped[tag] = grouped[tag] || []).push(img); });
+  const tags = Object.keys(grouped);
+  if (!tags.length) {
+    ws.mergeCells(row, 1, row, 9); cell(ws, row, 1, '\u2014 none \u2014', { italic: true, align: 'center' }); row += 2;
+  } else {
+    for (const tag of tags) {
+      cell(ws, row, 1, tag, { bold: true });
+      const imgs = grouped[tag]; let col = 2; let placedAny = false;
+      for (const img of imgs) {
+        if (!img.photoPath) continue;
+        const abs = path.isAbsolute(img.photoPath) ? img.photoPath : path.join(__dirname, 'data', 'uploads', img.photoPath);
+        if (!fs.existsSync(abs)) continue;
+        const ext = path.extname(abs).replace('.', '').toLowerCase();
+        const imgExt = ['png', 'jpeg', 'gif'].includes(ext) ? ext : 'jpeg';
+        const imageId = wb.addImage({ buffer: fs.readFileSync(abs), extension: imgExt });
+        ws.addImage(imageId, { tl: { col: col - 1, row: row - 1 }, ext: { width: 140, height: 100 } });
+        placedAny = true; col += 2;
+      }
+      ws.getRow(row).height = 78;
+      if (!placedAny) cell(ws, row, 2, '(no photo uploaded)', { italic: true });
+      row += 1;
+    }
+    row += 1;
+  }
+  ws.columns = [{ width: 6 }, { width: 30 }, { width: 10 }, { width: 13 }, { width: 13 }, { width: 11 }, { width: 10 }, { width: 22 }, { width: 12 }];
+  ws.getColumn(1).alignment = { horizontal: 'center' };
+  ws.views = [{ state: 'frozen', ySplit: 6 }];
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  await wb.xlsx.writeFile(outPath);
+  return outPath;
+}
+module.exports = { generateExcel };

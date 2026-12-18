@@ -1,0 +1,86 @@
+{
+  "reportName": "Daily Progress Report",
+  "header": {
+    "fields": [
+      { "id": "companyName", "text": "Name of the company?", "type": "text" },
+      { "id": "pmc", "text": "PMC (project management consultant)?", "type": "text" },
+      { "id": "siteName", "text": "Name of the project / site?", "type": "text" }
+    ]
+  },
+  "sections": [
+    { "id": "activities", "label": "A. Day's Activities", "repeat": true, "promptToStart": "Any activities to log today? (yes/no)", "promptToAddAnother": "Add another activity? (yes/no)",
+      "fields": [
+        { "id": "description", "text": "Describe the activity", "type": "text" },
+        { "id": "unit", "text": "Unit (Cum / WIP % / nos / etc.)", "type": "text" },
+        { "id": "estimatedQty", "text": "Estimated quantity?", "type": "number" },
+        { "id": "qtyToday", "text": "Quantity done today?", "type": "number" },
+        { "id": "remarks", "text": "Any remarks?", "type": "text", "optional": true }
+      ] },
+    { "id": "manpower", "label": "B. Buildingwise Manpower", "repeat": true, "promptToStart": "Log manpower for a contractor? (yes/no)", "promptToAddAnother": "Add another contractor? (yes/no)",
+      "fields": [
+        { "id": "contractor", "text": "Contractor / firm name", "type": "text" },
+        { "id": "carpenter", "text": "Carpenters?", "type": "number", "default": 0 },
+        { "id": "carpenterHelper", "text": "Carpenter helpers?", "type": "number", "default": 0 },
+        { "id": "barbender", "text": "Barbenders?", "type": "number", "default": 0 },
+        { "id": "barbenderHelper", "text": "Barbender helpers?", "type": "number", "default": 0 },
+        { "id": "mason", "text": "Masons?", "type": "number", "default": 0 },
+        { "id": "semiUnskilled", "text": "Semi-skilled / unskilled workers?", "type": "number", "default": 0 }
+      ] },
+    { "id": "materials", "label": "C. Material Status", "repeat": true, "promptToStart": "Log material received or consumed today? (yes/no)", "promptToAddAnother": "Add another material? (yes/no)",
+      "fields": [
+        { "id": "description", "text": "Material name", "type": "text" },
+        { "id": "unit", "text": "Unit", "type": "text" },
+        { "id": "receivedToday", "text": "Received today?", "type": "number", "default": 0 },
+        { "id": "consumedToday", "text": "Consumed today?", "type": "number", "default": 0 },
+        { "id": "remark", "text": "Remark?", "type": "text", "optional": true }
+      ] },
+    { "id": "machinery", "label": "D. Machinery", "repeat": true, "promptToStart": "Any machinery on site today? (yes/no)", "promptToAddAnother": "Add another machine? (yes/no)",
+      "fields": [
+        { "id": "name", "text": "Machine name (JCB, Hydra, Roller, etc.)", "type": "text" },
+        { "id": "nos", "text": "Number of units?", "type": "number" },
+        { "id": "workDone", "text": "Work done?", "type": "text" },
+        { "id": "remark", "text": "Remark?", "type": "text", "optional": true }
+      ] },
+    { "id": "siteVisits", "label": "E. Special Site Visits", "repeat": true, "promptToStart": "Any site visits today? (yes/no)", "promptToAddAnother": "Add another visit? (yes/no)",
+      "fields": [
+        { "id": "firm", "text": "Name of the firm?", "type": "text" },
+        { "id": "visitor", "text": "Name of visitor?", "type": "text" },
+        { "id": "purpose", "text": "Purpose of visit?", "type": "text" }
+      ] },
+    { "id": "instructions", "label": "F. Site Instruction", "repeat": true, "promptToStart": "Any site instructions issued today? (yes/no)", "promptToAddAnother": "Add another instruction? (yes/no)",
+      "fields": [
+        { "id": "instruction", "text": "Instruction?", "type": "text" },
+        { "id": "givenBy", "text": "Given by?", "type": "text" },
+        { "id": "remarks", "text": "Remarks?", "type": "text", "optional": true }
+      ] },
+    { "id": "plannedVsAchieved", "label": "G. Planned V/S Achieved", "repeat": true, "promptToStart": "Log planned vs achieved for an item? (yes/no)", "promptToAddAnother": "Add another item? (yes/no)",
+      "fields": [
+        { "id": "planned", "text": "What was planned?", "type": "text" },
+        { "id": "achieved", "text": "What was achieved (status or %)?", "type": "text" },
+        { "id": "remarks", "text": "Remarks?", "type": "text", "optional": true }
+      ] },
+    { "id": "delays", "label": "H. Delay", "repeat": true, "promptToStart": "Any delays today? (yes/no)", "promptToAddAnother": "Add another delay? (yes/no)",
+      "fields": [
+        { "id": "description", "text": "What was delayed?", "type": "text" },
+        { "id": "reason", "text": "Reason for delay?", "type": "text" }
+      ] },
+    { "id": "nextDayPlan", "label": "I. Plan for Next Day", "repeat": true, "promptToStart": "Log a plan for tomorrow? (yes/no)", "promptToAddAnother": "Add another planned item? (yes/no)",
+      "fields": [
+        { "id": "description", "text": "Planned activity?", "type": "text" },
+        { "id": "plannedQty", "text": "Planned quantity?", "type": "number" },
+        { "id": "unit", "text": "Unit?", "type": "text" },
+        { "id": "resourceNeeded", "text": "Resources needed?", "type": "text", "optional": true }
+      ] },
+    { "id": "pettyCash", "label": "J. Petty Cash", "repeat": true, "promptToStart": "Log a petty cash entry? (yes/no)", "promptToAddAnother": "Add another entry? (yes/no)",
+      "fields": [
+        { "id": "description", "text": "Description?", "type": "text" },
+        { "id": "amountIn", "text": "Amount in?", "type": "number", "default": 0 },
+        { "id": "expenditure", "text": "Expenditure?", "type": "number", "default": 0 }
+      ] },
+    { "id": "siteImages", "label": "K. Site Images", "repeat": true, "promptToStart": "Upload any site photos? (yes/no)", "promptToAddAnother": "Upload another photo? (yes/no)",
+      "fields": [
+        { "id": "building", "text": "Which building/tag is this photo for? (e.g. A-Bldg)", "type": "text" },
+        { "id": "photoPath", "text": "Upload the photo", "type": "image" }
+      ] }
+  ]
+}

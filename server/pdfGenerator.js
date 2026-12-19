@@ -2,6 +2,13 @@ const fs = require('fs');
 const path = require('path');
 const { buildHtml } = require('./htmlTemplate');
 
+/** Loads a package whether it's published as CommonJS or an ES Module — dynamic
+ *  import() handles both correctly, unlike require(), which only works for CommonJS. */
+async function loadDefault(pkgName) {
+  const mod = await import(pkgName);
+  return mod.default || mod;
+}
+
 /** Picks the right Chromium for the environment:
  *  - Production (Railway etc.): puppeteer-core + @sparticuz/chromium — a Linux
  *    binary that needs no system packages installed via apt, which is what kept
@@ -10,8 +17,8 @@ const { buildHtml } = require('./htmlTemplate');
  *    which manages its own downloaded Chrome and works fine on a dev machine. */
 async function launchBrowser() {
   if (process.env.NODE_ENV === 'production') {
-    const chromium = require('@sparticuz/chromium');
-    const puppeteer = require('puppeteer-core');
+    const chromium = await loadDefault('@sparticuz/chromium');
+    const puppeteer = await loadDefault('puppeteer-core');
     return puppeteer.launch({
       args: chromium.args,
       executablePath: await chromium.executablePath(),

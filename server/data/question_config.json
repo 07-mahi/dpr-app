@@ -43,10 +43,11 @@
             "Rm",
             "Nos",
             "Sft",
-            "LTR",
+            "Ltr",
             "KVA",
             "KLD",
-            "Nos/sft"
+            "Nos/s.ft",
+            "Hrs"
           ]
         },
         {
@@ -76,7 +77,7 @@
       "fields": [
         {
           "id": "contractor",
-          "text": "Contractor / firm name",
+          "text": "Contractor / Firm Name",
           "type": "text"
         },
         {
@@ -134,16 +135,16 @@
           "text": "Unit",
           "type": "select",
           "options": [
-            "Cu.m",
-            "Sq.m",
+            "cu.m",
+            "sq.m",
             "MT",
             "Rm",
             "Nos",
-            "Sft",
+            "s.ft",
             "LTR",
             "KVA",
             "KLD",
-            "Nos/sft"
+            "Nos/s.ft"
           ]
         },
         {
@@ -179,14 +180,9 @@
           "type": "text"
         },
         {
-          "id": "nos",
+          "id": "numbers",
           "text": "Numbers",
           "type": "number"
-        },
-        {
-          "id": "workDone",
-          "text": "Work done",
-          "type": "text"
         },
         {
           "id": "remark",

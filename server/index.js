@@ -289,7 +289,7 @@ async function sectionsStatusOf(session) {
     else status = 'pending';
     tabs.push({
       id: sec.id, label: sec.label, status, rows,
-      fields: sec.fields.map((f) => ({ id: f.id, label: f.text, type: f.type })),
+      fields: sec.fields.map((f) => ({ id: f.id, label: f.text, type: f.type, options: f.options })),
       suggestedRows: rows.length === 0 ? suggestedRowsFor(sec.id, previous) : [],
     });
   });

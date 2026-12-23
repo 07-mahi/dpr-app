@@ -587,6 +587,16 @@ function renderReviewEditable(tab) {
         });
         wrap.appendChild(fileInput); wrap.appendChild(status); wrap.appendChild(hidden);
         td.appendChild(wrap);
+      } else if (f.type === 'select') {
+        const sel = document.createElement('select');
+        sel.dataset.field = f.id;
+        sel.add(new Option('Select', ''));
+        (f.options || []).forEach(function (o) { sel.add(new Option(o, o)); });
+        const saved = rowData[f.id] != null ? String(rowData[f.id]) : '';
+        // Keep a unit typed in an older report, so saving doesn't erase it
+        if (saved && (f.options || []).indexOf(saved) === -1) sel.add(new Option(saved, saved));
+        sel.value = saved;
+        td.appendChild(sel);
       } else {
         const inp = document.createElement('input');
         inp.type = f.type === 'number' ? 'number' : 'text';
@@ -663,7 +673,7 @@ saveEditBtn.addEventListener('click', async function () {
 
   const rows = [].slice.call(reviewBody.querySelectorAll('#editTable tbody tr')).map(function (tr) {
     const row = {};
-    tr.querySelectorAll('input[data-field]').forEach(function (inp) { row[inp.dataset.field] = inp.value; });
+    tr.querySelectorAll('[data-field]').forEach(function (inp) { row[inp.dataset.field] = inp.value; });
     return row;
   });
   const res = await fetch('/api/session/' + sessionId + '/section/' + currentTab.id, {

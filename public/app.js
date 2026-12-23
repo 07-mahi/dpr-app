@@ -336,7 +336,7 @@ async function openProjectDetail(projectId) {
   projectsGridState.classList.add('hidden');
   projectDetailState.classList.remove('hidden');
   projectDetailName.textContent = project.name;
-  projectDetailMeta.textContent = escapeHtml(project.company || '\u2014') + ' \u00b7 ' + escapeHtml(project.pmc || '\u2014');
+  projectDetailMeta.textContent = (project.company || '\u2014') + ' \u00b7 ' + (project.pmc || '\u2014');
   detailNewReportBtn.onclick = function () { startSession(projectId); };
 
   const res = await fetch('/api/projects/' + projectId + '/reports', { credentials: 'include' });
@@ -514,9 +514,9 @@ function renderReviewReadOnly(tab) {
   const keys = (tab.fields || []).map(function (f) { return f.id; });
   const labels = (tab.fields || []).map(function (f) { return f.label; });
   const table = document.createElement('table');
-  table.innerHTML = '<thead><tr>' + labels.map(function (l) { return '<th>' + l + '</th>'; }).join('') + '</tr></thead>' +
+  table.innerHTML = '<thead><tr>' + labels.map(function (l) { return '<th>' + escapeHtml(l) + '</th>'; }).join('') + '</tr></thead>' +
     '<tbody>' + rows.map(function (r) {
-      return '<tr>' + keys.map(function (k) { return '<td>' + (r[k] != null ? r[k] : '') + '</td>'; }).join('') + '</tr>';
+      return '<tr>' + keys.map(function (k) { return '<td>' + escapeHtml(r[k] != null ? r[k] : '') + '</td>'; }).join('') + '</tr>';
     }).join('') + '</tbody>';
   table.querySelectorAll('tbody tr').forEach(function (tr) {
     [].forEach.call(tr.children, function (td, i) { td.dataset.label = labels[i]; });
@@ -552,7 +552,7 @@ function renderReviewEditable(tab) {
   const labels = (tab.fields || []).map(function (f) { return f.label; });
   const table = document.createElement('table');
   table.id = 'editTable';
-  table.innerHTML = '<thead><tr>' + labels.map(function (l) { return '<th>' + l + '</th>'; }).join('') + '<th></th></tr></thead><tbody></tbody>';
+  table.innerHTML = '<thead><tr>' + labels.map(function (l) { return '<th>' + escapeHtml(l) + '</th>'; }).join('') + '<th></th></tr></thead><tbody></tbody>';
   const tbody = table.querySelector('tbody');
 
   const addEditRow = function (rowData) {

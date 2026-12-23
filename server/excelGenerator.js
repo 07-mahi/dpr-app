@@ -9,7 +9,7 @@ async function generateExcel(finalData, outPath) {
   const s = finalData.sections;
   let row = 1;
   mergeTitle(ws, row, 1, 9, 'DAILY PROGRESS REPORT'); row += 1;
-  [['Name of company', h.companyName], ['PMC', h.pmc], ['Name of project / site', h.siteName], ['Date', h.date]].forEach(([label, value]) => {
+  [['Owner/Client', h.companyName], ['PMC/Contractor', h.pmc], ['Name of project / site', h.siteName], ['Date', h.date]].forEach(([label, value]) => {
     ws.mergeCells(row, 1, row, 3); cell(ws, row, 1, label, { bold: true });
     ws.mergeCells(row, 4, row, 9); cell(ws, row, 4, value || ''); row += 1;
   });

@@ -41,7 +41,7 @@ function buildHtml(finalData, uploadsDir) {
   .sitephoto { width: 160px; height: 120px; object-fit: cover; border: 1px solid #999; } .imgcard { border: 1px solid #999; padding: 6px 10px; font-size: 10px; color: #888; }
   </style></head><body>
   <h1>Daily Progress Report</h1>
-  <div class="headerblock"><div><b>Company:</b> ${esc(h.companyName)}</div><div><b>PMC:</b> ${esc(h.pmc)}</div><div><b>Site:</b> ${esc(h.siteName)}</div><div><b>Date:</b> ${esc(h.date)}</div></div>
+  <div class="headerblock"><div><b>Owner/Client:</b> ${esc(h.companyName)}</div><div><b>PMC/Contractor:</b> ${esc(h.pmc)}</div><div><b>Site:</b> ${esc(h.siteName)}</div><div><b>Date:</b> ${esc(h.date)}</div></div>
   <h2>A. Day's Activities</h2>${activities}
   <h2>B. Buildingwise Manpower</h2>${manpower}
   <h2>C. Material Status</h2>${materials}

@@ -4,12 +4,12 @@
     "fields": [
       {
         "id": "companyName",
-        "text": "Name of the company",
+        "text": "Owner/Client",
         "type": "text"
       },
       {
         "id": "pmc",
-        "text": "PMC (project management consultant)",
+        "text": "PMC/Contractor",
         "type": "text"
       },
       {

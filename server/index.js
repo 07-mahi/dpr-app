@@ -276,8 +276,8 @@ async function sectionsStatusOf(session) {
   const tabs = [{
     id: 'header', label: 'Report info', status: 'done', data: session.answers.header,
     fields: [
-      { id: 'companyName', label: 'Name of the company', type: 'text' },
-      { id: 'pmc', label: 'PMC', type: 'text' },
+      { id: 'companyName', label: 'Owner/Client', type: 'text' },
+      { id: 'pmc', label: 'PMC/Contractor', type: 'text' },
       { id: 'siteName', label: 'Name of the project / site', type: 'text' },
     ],
   }];

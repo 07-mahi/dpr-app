@@ -1,3 +1,47 @@
+// ---- Loading indicator for every server request ----
+(function () {
+  const nativeFetch = window.fetch.bind(window);
+  const busy = new Set();
+  const bar = document.createElement('div');
+  bar.className = 'netBar hidden';
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-label', 'Loading');
+  document.body.appendChild(bar);
+  let pending = 0, lastEl = null, lastAt = 0, timer;
+
+  function remember(el) { if (el) { lastEl = el; lastAt = Date.now(); } }
+  document.addEventListener('click', function (e) {
+    // Ignore repeat clicks while that action is still running
+    if (e.target.closest('.isLoading')) { e.preventDefault(); e.stopPropagation(); return; }
+    remember(e.target.closest('button, .recentItem, .projectGridCard, .progressTab'));
+  }, true);
+  document.addEventListener('submit', function (e) { remember(e.submitter); }, true);
+  document.addEventListener('change', function (e) {
+    if (e.target.type === 'file') remember(e.target.parentElement);
+  }, true);
+
+  window.fetch = function () {
+    clearTimeout(timer);
+    pending++;
+    bar.classList.remove('hidden');
+    if (lastEl && Date.now() - lastAt < 1000) {
+      lastEl.classList.add('isLoading');
+      lastEl.setAttribute('aria-busy', 'true');
+      busy.add(lastEl);
+      lastEl = null;
+    }
+    return nativeFetch.apply(null, arguments).finally(function () {
+      pending--;
+      // Short wait so back-to-back requests don't make the spinner flicker
+      if (!pending) timer = setTimeout(function () {
+        bar.classList.add('hidden');
+        busy.forEach(function (el) { el.classList.remove('isLoading'); el.removeAttribute('aria-busy'); });
+        busy.clear();
+      }, 150);
+    });
+  };
+})();
+
 // ============================================================
 // Auth
 // ============================================================
@@ -208,8 +252,7 @@ function showMainView(view) {
   resultEl.classList.toggle('hidden', view !== 'result');
   const chatActive = view === 'chat' || view === 'review';
   mainTopbar.classList.toggle('hidden', !chatActive);
-  // On phones the progress list stays closed until tapped, so it doesn't cover the form
-  progressDropdown.classList.toggle('hidden', !chatActive || mobileQuery.matches);
+  progressDropdown.classList.add('hidden'); // opens only when the user clicks the progress button
 }
 
 function setActiveNav(which) {
@@ -380,7 +423,7 @@ saveProjectBtn.addEventListener('click', async function () {
 });
 
 // ============================================================
-// Progress pill (top right, open by default while in chat/review)
+// Progress pill (top right, closed until clicked)
 // ============================================================
 progressPill.addEventListener('click', function () {
   progressDropdown.classList.toggle('hidden');

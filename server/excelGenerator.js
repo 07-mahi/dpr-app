@@ -65,12 +65,16 @@ async function generateExcel(finalData, outPath) {
   sectionHeader(ws, row, 1, 9, 'K. Site Images'); row += 1;
   const grouped = {};
   (s.siteImages || []).forEach((img) => { const tag = img.building || 'Untagged'; (grouped[tag] = grouped[tag] || []).push(img); });
+  const visitPhotos = (s.siteVisits || []).filter((v) => v.photoPath);
+  if (visitPhotos.length) grouped['Special Site Visits'] = (grouped['Special Site Visits'] || []).concat(visitPhotos);
   const tags = Object.keys(grouped);
   if (!tags.length) {
     ws.mergeCells(row, 1, row, 9); cell(ws, row, 1, '\u2014 none \u2014', { italic: true, align: 'center' }); row += 2;
   } else {
     for (const tag of tags) {
-      cell(ws, row, 1, tag, { bold: true });
+      // The long visit heading gets its own row so photos don't cover it
+      if (tag === 'Special Site Visits') { ws.mergeCells(row, 1, row, 9); cell(ws, row, 1, tag, { bold: true }); row += 1; }
+      else cell(ws, row, 1, tag, { bold: true });
       const imgs = grouped[tag]; let col = 2; let placedAny = false;
       for (const img of imgs) {
         if (!img.photoPath) continue;

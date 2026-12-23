@@ -213,6 +213,11 @@
           "id": "purpose",
           "text": "Purpose of visit",
           "type": "text"
+        },
+        {
+          "id": "photoPath",
+          "text": "Upload Image",
+          "type": "image"
         }
       ]
     },

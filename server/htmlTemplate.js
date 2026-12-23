@@ -27,6 +27,8 @@ function buildHtml(finalData, uploadsDir) {
   const pettyCash = table(['Sr', 'Description', 'Amount In', 'Expenditure', 'Balance'], s.pettyCash, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${num(r.amountIn)}</td><td>${num(r.expenditure)}</td><td><b>${num(r.balance)}</b></td>`);
   const grouped = {};
   (s.siteImages || []).forEach((img) => { const tag = img.building || 'Untagged'; (grouped[tag] = grouped[tag] || []).push(img); });
+  const visitPhotos = (s.siteVisits || []).filter((v) => v.photoPath);
+  if (visitPhotos.length) grouped['Special Site Visits'] = (grouped['Special Site Visits'] || []).concat(visitPhotos);
   const tags = Object.keys(grouped);
   const images = tags.length ? tags.map((tag) => `<div class="imggroup"><div class="imgtag">${esc(tag)}</div><div class="imgrow">${grouped[tag].map((img) => { const uri = photoDataUri(img.photoPath, uploadsDir); return uri ? `<img class="sitephoto" src="${uri}" />` : `<div class="imgcard">(no photo)</div>`; }).join('')}</div></div>`).join('') : '<p class="empty">\u2014 no photos \u2014</p>';
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>

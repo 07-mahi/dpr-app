@@ -142,3 +142,60 @@ body { font-family: Arial, Helvetica, sans-serif; background: #f4f5f7; color: #1
 .scrollListLight .recentItem { color: #333; padding: 8px 10px; border-radius: 8px; }
 .scrollListLight .recentItem:hover { background: #f4f5f7; }
 .scrollListLight .recentItem.emptyState { color: #999; }
+
+/* ============ Mobile ============ */
+.mobileBar, .navBackdrop { display: none; }
+
+@media (max-width: 768px), (max-height: 500px) and (pointer: coarse) {
+  .app, .authGate { height: 100vh; height: 100dvh; }
+  input, select { font-size: 16px !important; } /* stops iOS zooming on focus */
+  button, select, .navLink, .recentItem, .progressTab { min-height: 44px; }
+
+  .authGate { padding: 12px; align-items: flex-start; }
+  .authCard { width: 100%; max-width: 360px; margin: auto 0; padding: 24px 20px; }
+
+  .mobileBar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; background: #16324a; color: #fff; font-weight: bold; font-size: 15px; padding: calc(6px + env(safe-area-inset-top)) 12px 6px; }
+  .mobileBar button { width: 44px; border: none; background: none; color: #fff; font-size: 22px; }
+
+  .sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(290px, 85vw); z-index: 45; padding-top: env(safe-area-inset-top); transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility .2s; }
+  .menuOpen .sidebar { transform: none; visibility: visible; }
+  .menuOpen .navBackdrop { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 44; }
+  .sidebar-footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+
+  .mainTopbar { padding: 8px 14px; gap: 10px; }
+  .progressDropdown { width: min(280px, calc(100vw - 28px)); }
+  .progressTabs { max-height: 60vh; }
+
+  .newView, .projectsView, .reviewView, .result { padding: 16px 14px calc(16px + env(safe-area-inset-bottom)); }
+  .projectsTopbar, .projectsTopbarActions { flex-direction: column; align-items: stretch; }
+  .searchBox input { width: 100%; min-width: 0; }
+  .projectsGrid { grid-template-columns: 1fr; }
+  .projectDetailHead { flex-direction: column; align-items: stretch; }
+  .scrollListLight { max-height: none; }
+
+  .chat { padding: 14px; }
+  .msg { max-width: 90%; }
+  .answerForm { padding: 10px 14px; }
+  .answerForm input[type=text] { min-width: 0; }
+
+  .reviewHeader { flex-direction: column; align-items: stretch; gap: 10px; }
+  .reviewActions button, .editActions button { flex: 1; }
+  .editActions { position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom)); background: #fff; padding: 10px 0; flex-wrap: wrap; }
+  .reviewBody { flex: 1 0 auto; }
+  .reviewBody dd input { max-width: none; }
+
+  /* Each table row becomes a card, one field per line */
+  .reviewBody table, .reviewBody tbody, .reviewBody tr, .reviewBody td { display: block; width: 100%; }
+  .reviewBody thead { display: none; }
+  .reviewBody tr { border: 1px solid #ddd; border-radius: 10px; padding: 10px; margin-bottom: 12px; }
+  .reviewBody td { border: none; padding: 4px 0; overflow-wrap: anywhere; }
+  .reviewBody td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; font-weight: bold; color: #555; margin-bottom: 3px; }
+  .reviewBody td input { min-height: 44px; }
+  .imgCellWrap { flex-wrap: wrap; }
+  .imgCellWrap input[type=file] { max-width: 100%; }
+  .rowDelete { width: 100%; }
+
+  .modalOverlay { padding: 12px; }
+  .modalCard { width: 100%; max-height: 100%; }
+  .newProjectForm { max-width: none; }
+}

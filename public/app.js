@@ -96,7 +96,7 @@ function initGoogleButton() {
         onAuthed(data2.user);
       },
     });
-    window.google.accounts.id.renderButton(googleBtnContainer, { theme: 'outline', size: 'large', width: 280 });
+    window.google.accounts.id.renderButton(googleBtnContainer, { theme: 'outline', size: 'large', width: Math.min(280, googleBtnContainer.offsetWidth || 280) });
   }).catch(function () { googleBtnContainer.innerHTML = ''; });
 }
 initGoogleButton();
@@ -170,6 +170,22 @@ const cancelEditBtn = document.getElementById('cancelEditBtn');
 
 const resultEl = document.getElementById('result');
 
+// ---- Mobile layout: slide-in menu ----
+const mobileQuery = window.matchMedia('(max-width: 768px), (max-height: 500px) and (pointer: coarse)');
+const menuBtn = document.getElementById('menuBtn');
+const sidebar = document.getElementById('sidebar');
+
+function setMenu(open) {
+  appEl.classList.toggle('menuOpen', open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+}
+menuBtn.addEventListener('click', function () { setMenu(true); });
+document.getElementById('navBackdrop').addEventListener('click', function () { setMenu(false); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+sidebar.addEventListener('click', function (e) {
+  if (e.target.closest('button, [data-project-id]')) setMenu(false);
+});
+
 let sessionId = null;
 let currentProjectId = null;
 let currentTab = null;
@@ -192,7 +208,8 @@ function showMainView(view) {
   resultEl.classList.toggle('hidden', view !== 'result');
   const chatActive = view === 'chat' || view === 'review';
   mainTopbar.classList.toggle('hidden', !chatActive);
-  progressDropdown.classList.toggle('hidden', !chatActive);
+  // On phones the progress list stays closed until tapped, so it doesn't cover the form
+  progressDropdown.classList.toggle('hidden', !chatActive || mobileQuery.matches);
 }
 
 function setActiveNav(which) {
@@ -501,6 +518,9 @@ function renderReviewReadOnly(tab) {
     '<tbody>' + rows.map(function (r) {
       return '<tr>' + keys.map(function (k) { return '<td>' + (r[k] != null ? r[k] : '') + '</td>'; }).join('') + '</tr>';
     }).join('') + '</tbody>';
+  table.querySelectorAll('tbody tr').forEach(function (tr) {
+    [].forEach.call(tr.children, function (td, i) { td.dataset.label = labels[i]; });
+  });
   reviewBody.appendChild(table);
 }
 
@@ -540,6 +560,7 @@ function renderReviewEditable(tab) {
     const tr = document.createElement('tr');
     (tab.fields || []).forEach(function (f) {
       const td = document.createElement('td');
+      td.dataset.label = f.label;
       if (f.type === 'image') {
         const wrap = document.createElement('div');
         wrap.className = 'imgCellWrap';

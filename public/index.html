@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Daily Progress Report</title>
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#1F4E78" />
@@ -38,7 +38,7 @@
   </div>
 
   <div id="app" class="app hidden">
-    <aside class="sidebar">
+    <aside id="sidebar" class="sidebar">
       <div class="sidebar-title">
         <div>Daily progress report</div>
         <div id="userTag" class="userTag"></div>
@@ -55,7 +55,13 @@
       </div>
     </aside>
 
+    <div id="navBackdrop" class="navBackdrop"></div>
+
     <main class="main">
+      <div class="mobileBar">
+        <button type="button" id="menuBtn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">&#9776;</button>
+        <span>Daily progress report</span>
+      </div>
       <div class="mainTopbar">
         <div id="activeSessionLabel" class="activeSessionLabel"></div>
         <div class="progressWrap">

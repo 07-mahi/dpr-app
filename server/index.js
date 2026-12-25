@@ -323,8 +323,8 @@ function suggestedRowsFor(sectionId, previous) {
   if (sectionId === 'manpower') return (p.manpower || []).map((r) => ({ contractor: r.contractor || '', carpenter: 0, carpenterHelper: 0, barbender: 0, barbenderHelper: 0, mason: 0, semiUnskilled: 0 }));
   if (sectionId === 'materials') return (p.materials || []).map((r) => ({ description: r.description || '', unit: r.unit || '', receivedToday: 0, consumedToday: 0, remark: '' }));
   if (sectionId === 'machinery') return (p.machinery || []).map((r) => ({ name: r.name || '', nos: r.nos ?? '', workDone: '', remark: '' }));
-  // Yesterday's "Planned activity" becomes today's Description
-  if (sectionId === 'plannedVsAchieved') return (p.nextDayPlan || []).filter((r) => r.description).map((r) => ({ description: r.description, unit: '', planned: '', achieved: '', remarks: '' }));
+  // Yesterday's plan becomes today's Description, Unit and "What was planned"
+  if (sectionId === 'plannedVsAchieved') return (p.nextDayPlan || []).filter((r) => r.description).map((r) => ({ description: r.description, unit: r.unit || '', planned: r.plannedQty ? String(r.plannedQty) : '', achieved: '', remarks: '' }));
   if (sectionId === 'activities') return (p.activities || []).filter((r) => Number(r.percentComplete) < 1).map((r) => ({ description: r.description || '', unit: r.unit || '', estimatedQty: r.estimatedQty ?? '', qtyToday: 0, remarks: '' }));
   return [];
 }

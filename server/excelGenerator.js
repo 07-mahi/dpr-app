@@ -30,7 +30,7 @@ async function generateExcel(finalData, outPath) {
   if (s.manpower.length) {
     const dataStart = mpStart + 2; const dataEnd = dataStart + s.manpower.length - 1; const totalRowIdx = dataEnd + 1;
     ws.mergeCells(totalRowIdx, 1, totalRowIdx, 2); cell(ws, totalRowIdx, 1, 'Total Nos', { bold: true, align: 'right' });
-    ['C', 'D', 'E', 'F', 'G', 'H'].forEach((col) => { cell(ws, totalRowIdx, ws.getColumn(col).number, { formula: `SUM(${col}${dataStart}:${col}${dataEnd})` }, { bold: true, align: 'center' }); });
+    ['C', 'D', 'E', 'F', 'G', 'H', 'I'].forEach((col) => { cell(ws, totalRowIdx, ws.getColumn(col).number, { formula: `SUM(${col}${dataStart}:${col}${dataEnd})` }, { bold: true, align: 'center' }); });
     row = totalRowIdx + 2;
   }
   ({ nextRow: row } = writeSection(ws, row, 'C. Material Status', ['Sr', 'Description', 'Unit', 'Total Received', 'Consumption', 'Balance', 'Remark'], s.materials, (sheet, r, item) => {
@@ -94,7 +94,9 @@ async function generateExcel(finalData, outPath) {
     row += 1;
   }
   ws.columns = [{ width: 6 }, { width: 30 }, { width: 10 }, { width: 13 }, { width: 13 }, { width: 11 }, { width: 10 }, { width: 22 }, { width: 12 }];
-  ws.getColumn(1).alignment = { horizontal: 'center' };
+  ws.getColumn(1).alignment = { horizontal: 'center', vertical: 'middle' };
+  // Print on A4 landscape, one page wide
+  ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
   ws.views = [{ state: 'frozen', ySplit: 6 }];
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   await wb.xlsx.writeFile(outPath);

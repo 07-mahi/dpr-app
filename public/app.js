@@ -647,7 +647,7 @@ function renderReviewEditable(tab) {
         sel.dataset.field = f.id;
         sel.add(new Option('Select', ''));
         (f.options || []).forEach(function (o) { sel.add(new Option(o, o)); });
-        const saved = rowData[f.id] != null ? String(rowData[f.id]) : '';
+        const saved = matchOption(rowData[f.id] != null ? String(rowData[f.id]) : '', f.options || []);
         // Keep a unit typed in an older report, so saving doesn't erase it
         if (saved && (f.options || []).indexOf(saved) === -1) sel.add(new Option(saved, saved));
         sel.value = saved;
@@ -854,6 +854,12 @@ document.getElementById('sharePdfBtn').addEventListener('click', function () {
 document.getElementById('shareExcelBtn').addEventListener('click', function () {
   if (shareData) openWhatsApp('Excel', shareData.excelShareUrl);
 });
+
+// Turns an older spelling ("Cu.m", "LTR", "Rm") into the current option ("Cum", "Ltr", "Rmt")
+function matchOption(saved, options) {
+  const key = function (v) { const k = v.toLowerCase().replace(/[.\s]/g, ''); return k === 'rm' ? 'rmt' : k; };
+  return options.find(function (o) { return key(o) === key(saved); }) || saved;
+}
 
 async function generateReport() {
   const res = await fetch('/api/session/' + sessionId + '/generate', { method: 'POST', credentials: 'include' });

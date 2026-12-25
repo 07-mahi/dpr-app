@@ -29,14 +29,22 @@ function tableHeader(ws, r, headers) {
 function writeSection(ws, startRow, title, headers, rows, rowWriter, colSpan = 9) {
   let r = startRow;
   sectionHeader(ws, r, 1, colSpan, title); r += 1;
-  tableHeader(ws, r, headers); r += 1;
+  tableHeader(ws, r, headers);
+  // Stretch the last column so every table is as wide as its section title
+  const last = headers.length;
+  const stretch = (row) => { if (last < colSpan) ws.mergeCells(row, last, row, colSpan); };
+  stretch(r); r += 1;
   const dataStart = r;
   if (!rows.length) {
     ws.mergeCells(r, 1, r, colSpan);
     cell(ws, r, 1, '\u2014 none \u2014', { italic: true, align: 'center' });
     r += 1;
   } else {
-    rows.forEach((row, i) => { cell(ws, r, 1, i + 1, { align: 'center' }); rowWriter(ws, r, row, i); r += 1; });
+    rows.forEach((row, i) => {
+      cell(ws, r, 1, i + 1, { align: 'center' }); rowWriter(ws, r, row, i);
+      for (let c = 2; c <= last; c += 1) ws.getCell(r, c).alignment = { ...ws.getCell(r, c).alignment, vertical: 'middle', wrapText: true };
+      stretch(r); r += 1;
+    });
   }
   const dataEnd = r - 1;
   return { dataStart, dataEnd, nextRow: r + 1 };

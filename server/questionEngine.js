@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { toLabourRows } = require('./carryForward');
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'question_config.json'), 'utf8'));
 function todayIso() {
   const d = new Date();
@@ -27,6 +28,7 @@ function newSessionFromReport(id, userId, projectId, finalData) {
   };
   config.sections.forEach((sec) => {
     let rows = (finalData.sections[sec.id] || []).map((r) => ({ ...r }));
+    if (sec.id === 'manpower') rows = toLabourRows(rows);
     if (sec.id === 'pettyCash') rows = rows.filter((r) => r.description !== 'Opening balance b/f');
     session.answers.sections[sec.id] = rows;
     if (rows.length > 0) session.touched[sec.id] = true;

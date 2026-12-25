@@ -228,3 +228,18 @@ div.isLoading::after { left: auto; right: 10px; }
 .downloadIcon { background: #1F4E78; }
 .shareIcon { background: #128C7E; }
 #restartBtn { min-width: 200px; margin-top: 8px; }
+
+/* Manpower: one card per contractor */
+.mpCard { border: 1px solid #ddd; border-radius: 10px; padding: 12px; margin-bottom: 12px; max-width: 640px; }
+.mpCard h3 { margin: 0 0 8px; font-size: 14px; }
+.mpHead, .mpLine { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.mpCard input, .mpCard select { min-height: 38px; padding: 4px 8px; border: 1px solid #ccc; border-radius: 6px; background: #fff; font-size: 14px; }
+.mpHead .mpName { flex: 1 1 180px; min-width: 0; font-weight: bold; }
+.mpLine { flex-wrap: nowrap; }
+.mpLine select { flex: 1; min-width: 0; }
+.mpLine input { width: 80px; }
+.mpAdd, .mpRemove { background: none; border: none; color: #1F4E78; cursor: pointer; font-size: 13px; padding: 8px 0; }
+.mpRemove { color: #a33; }
+.mpRead { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid #eee; font-size: 13px; }
+.mpTotal { text-align: right; font-weight: bold; font-size: 13px; margin-top: 4px; }
+.mpError { color: #a33; font-size: 13px; }

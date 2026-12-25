@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const ExcelJS = require('exceljs');
-const { cell, mergeTitle, sectionHeader, writeSection } = require('./xlsxHelpers');
+const { cell, mergeTitle, sectionHeader, writeSection, HEADER_FILL } = require('./xlsxHelpers');
+const { summarise } = require('./carryForward');
 async function generateExcel(finalData, outPath) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('DPR');
@@ -21,25 +22,44 @@ async function generateExcel(finalData, outPath) {
     cell(sheet, r, 7, { formula: `IFERROR(E${r}/D${r},0)` }, { align: 'center', numFmt: '0%' });
     cell(sheet, r, 8, item.remarks || '');
   }));
-  const mpStart = row;
-  ({ nextRow: row } = writeSection(ws, row, 'B. Buildingwise Manpower', ['Sr', 'Contractor', 'Carpenter', 'Carp. Helper', 'Barbender', 'Barb. Helper', 'Mason', 'Semi/Unskilled', 'Total'], s.manpower, (sheet, r, item) => {
-    cell(sheet, r, 2, item.contractor || '');
-    ['carpenter', 'carpenterHelper', 'barbender', 'barbenderHelper', 'mason', 'semiUnskilled'].forEach((k, idx) => { cell(sheet, r, 3 + idx, item[k] ?? 0, { align: 'center' }); });
-    cell(sheet, r, 9, { formula: `SUM(C${r}:H${r})` }, { align: 'center' });
-  }));
-  if (s.manpower.length) {
-    const dataStart = mpStart + 2; const dataEnd = dataStart + s.manpower.length - 1; const totalRowIdx = dataEnd + 1;
-    ws.mergeCells(totalRowIdx, 1, totalRowIdx, 2); cell(ws, totalRowIdx, 1, 'Total Nos', { bold: true, align: 'right' });
-    ['C', 'D', 'E', 'F', 'G', 'H', 'I'].forEach((col) => { cell(ws, totalRowIdx, ws.getColumn(col).number, { formula: `SUM(${col}${dataStart}:${col}${dataEnd})` }, { bold: true, align: 'center' }); });
-    row = totalRowIdx + 2;
+  // B. Manpower: one line per labour category, contractor cells merged down its block
+  const mp = summarise(s.manpower);
+  const line = (sr, name, category, nos, opts = {}) => {
+    cell(ws, row, 1, sr, { align: 'center' }); cell(ws, row, 2, name, { wrap: true });
+    ws.mergeCells(row, 3, row, 6); cell(ws, row, 3, category, opts);
+    ws.mergeCells(row, 7, row, 9); cell(ws, row, 7, nos, { ...opts, align: 'center' });
+    row += 1;
+  };
+  sectionHeader(ws, row, 1, 9, 'B. Buildingwise Manpower'); row += 1;
+  const head = { bold: true, fill: HEADER_FILL, color: 'FF002060' };
+  line('Sr', 'Contractor', 'Labour Category', 'Nos', head);
+  [1, 2].forEach((c) => cell(ws, row - 1, c, c === 1 ? 'Sr' : 'Contractor', head));
+  const totalCells = [];
+  mp.contractors.forEach((c, i) => {
+    const start = row;
+    c.items.forEach((it) => line(i + 1, c.name, it.category || '\u2014', it.nos));
+    line(i + 1, c.name, 'Contractor total', { formula: `SUM(G${start}:G${row - 1})`, result: c.total }, { bold: true });
+    ws.mergeCells(start, 1, row - 1, 1); ws.mergeCells(start, 2, row - 1, 2);
+    totalCells.push(`G${row - 1}`);
+  });
+  if (totalCells.length) {
+    line('', '', 'Grand total', { formula: totalCells.join('+'), result: mp.grandTotal }, { bold: true });
+    if (mp.categories.length) {
+      ws.mergeCells(row, 1, row, 9);
+      cell(ws, row, 1, 'By category: ' + mp.categories.map((c) => `${c.category} ${c.nos}`).join(', '), { wrap: true });
+      ws.getRow(row).height = 28; row += 1;
+    }
+  } else {
+    ws.mergeCells(row, 1, row, 9); cell(ws, row, 1, '\u2014 none \u2014', { italic: true, align: 'center' }); row += 1;
   }
+  row += 1;
   ({ nextRow: row } = writeSection(ws, row, 'C. Material Status', ['Sr', 'Description', 'Unit', 'Total Received', 'Consumption', 'Balance', 'Remark'], s.materials, (sheet, r, item) => {
     cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.unit || '', { align: 'center' });
     cell(sheet, r, 4, item.received ?? 0, { align: 'center' }); cell(sheet, r, 5, item.consumption ?? 0, { align: 'center' });
     cell(sheet, r, 6, { formula: `D${r}-E${r}` }, { align: 'center' }); cell(sheet, r, 7, item.remark || '');
   }));
   ({ nextRow: row } = writeSection(ws, row, 'D. Machinery', ['Sr', 'Name of Machinery', 'Numbers', 'Remark'], s.machinery, (sheet, r, item) => {
-    cell(sheet, r, 2, item.name || ''); cell(sheet, r, 3, item.numbers ?? '', { align: 'center' }); cell(sheet, r, 4, item.remark || '');
+    cell(sheet, r, 2, item.name || ''); cell(sheet, r, 3, item.numbers ?? '', { align: 'center' }); cell(sheet, r, 5, item.remark || '');
   }));
   ({ nextRow: row } = writeSection(ws, row, 'E. Special Site Visits', ['Sr', 'Firm', 'Visitor', 'Purpose'], s.siteVisits, (sheet, r, item) => {
     cell(sheet, r, 2, item.firm || ''); cell(sheet, r, 3, item.visitor || ''); cell(sheet, r, 4, item.purpose || '');

@@ -82,38 +82,25 @@
           "type": "text"
         },
         {
-          "id": "carpenter",
-          "text": "Carpenters",
-          "type": "number",
-          "default": 0
+          "id": "category",
+          "text": "Labour Category",
+          "type": "select",
+          "options": [
+            "Carpenter",
+            "Carpenter Helper",
+            "Barbender",
+            "Barbender Helper",
+            "Mason",
+            "Semi-skilled / Unskilled",
+            "Plumber",
+            "Electrician",
+            "Fabricator",
+            "Core Cutter"
+          ]
         },
         {
-          "id": "carpenterHelper",
-          "text": "Carpenter helpers",
-          "type": "number",
-          "default": 0
-        },
-        {
-          "id": "barbender",
-          "text": "Barbenders",
-          "type": "number",
-          "default": 0
-        },
-        {
-          "id": "barbenderHelper",
-          "text": "Barbender helpers",
-          "type": "number",
-          "default": 0
-        },
-        {
-          "id": "mason",
-          "text": "Masons",
-          "type": "number",
-          "default": 0
-        },
-        {
-          "id": "semiUnskilled",
-          "text": "Semi-skilled / unskilled workers",
+          "id": "nos",
+          "text": "Nos",
           "type": "number",
           "default": 0
         }

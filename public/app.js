@@ -448,7 +448,7 @@ function renderProgress(sectionsStatus) {
     if (tab.rows && tab.rows.length) {
       const count = document.createElement('span');
       count.className = 'count';
-      count.textContent = tab.rows.length;
+      count.textContent = tab.id === 'manpower' ? groupByContractor(tab.rows).length : tab.rows.length;
       el.appendChild(count);
     }
     el.addEventListener('click', function () { progressDropdown.classList.add('hidden'); onTabClick(tab); });
@@ -543,6 +543,133 @@ async function advanceGuidedFlow(sectionsStatus) {
   await jumpToSection(next.id);
 }
 
+// ---- Manpower: one card per contractor, many labour categories in each ----
+function groupByContractor(rows) {
+  const groups = new Map();
+  (rows || []).forEach(function (r) {
+    const key = String(r.contractor || '').trim().toLowerCase();
+    if (!groups.has(key)) groups.set(key, { name: r.contractor || '', rows: [] });
+    groups.get(key).rows.push(r);
+  });
+  return Array.from(groups.values());
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  if (tag === 'button') node.type = 'button';
+  return node;
+}
+
+function sumNos(values) {
+  return values.reduce(function (sum, v) { return sum + (Number(v) || 0); }, 0);
+}
+
+function renderManpowerReadOnly(tab) {
+  groupByContractor(tab.rows).forEach(function (g) {
+    const card = el('div', 'mpCard');
+    card.appendChild(el('h3', '', g.name));
+    g.rows.forEach(function (r) {
+      const line = el('div', 'mpRead');
+      line.appendChild(el('span', '', r.category || '\u2014'));
+      line.appendChild(el('span', '', r.nos));
+      card.appendChild(line);
+    });
+    card.appendChild(el('div', 'mpTotal', 'Total: ' + sumNos(g.rows.map(function (r) { return r.nos; }))));
+    reviewBody.appendChild(card);
+  });
+}
+
+function renderManpowerEditor(tab) {
+  const options = (tab.fields.find(function (f) { return f.id === 'category'; }) || {}).options || [];
+  const list = el('div', 'mpList');
+  const error = el('p', 'mpError');
+  error.setAttribute('role', 'alert');
+
+  function addContractor(group) {
+    const card = el('div', 'mpCard');
+    const head = el('div', 'mpHead');
+    const name = el('input', 'mpName');
+    name.placeholder = 'Contractor / Firm Name';
+    name.setAttribute('aria-label', name.placeholder);
+    name.value = group.name || '';
+    const removeCard = el('button', 'mpRemove', 'Remove contractor');
+    removeCard.addEventListener('click', function () { card.remove(); });
+    head.appendChild(name); head.appendChild(removeCard);
+    const lines = el('div');
+    const total = el('div', 'mpTotal');
+
+    // Totals the card and stops the same category being picked twice for a contractor
+    function refresh() {
+      const selects = Array.from(lines.querySelectorAll('select'));
+      selects.forEach(function (sel) {
+        Array.from(sel.options).forEach(function (o) {
+          o.disabled = !!o.value && selects.some(function (other) { return other !== sel && other.value === o.value; });
+        });
+      });
+      total.textContent = 'Total: ' + sumNos(Array.from(lines.querySelectorAll('input')).map(function (i) { return i.value; }));
+    }
+
+    function addLine(row) {
+      const line = el('div', 'mpLine');
+      const sel = el('select');
+      sel.setAttribute('aria-label', 'Labour Category');
+      sel.add(new Option('Labour Category', ''));
+      options.forEach(function (o) { sel.add(new Option(o, o)); });
+      sel.value = row.category || '';
+      const nos = el('input');
+      nos.type = 'number'; nos.min = '0'; nos.placeholder = 'Nos';
+      nos.setAttribute('aria-label', 'Number of workers');
+      nos.value = row.nos != null ? row.nos : '';
+      const remove = el('button', 'rowDelete', '\u2715');
+      remove.setAttribute('aria-label', 'Remove labour category');
+      remove.addEventListener('click', function () { line.remove(); refresh(); });
+      sel.addEventListener('change', refresh);
+      nos.addEventListener('input', refresh);
+      line.appendChild(sel); line.appendChild(nos); line.appendChild(remove);
+      lines.appendChild(line);
+      refresh();
+    }
+
+    const add = el('button', 'mpAdd', '+ Add labour category');
+    add.addEventListener('click', function () { addLine({}); });
+    card.appendChild(head); card.appendChild(lines); card.appendChild(add); card.appendChild(total);
+    list.appendChild(card);
+    (group.rows.length ? group.rows : [{}]).forEach(addLine);
+  }
+
+  const saved = tab.rows && tab.rows.length ? tab.rows : tab.suggestedRows || [];
+  const groups = groupByContractor(saved);
+  (groups.length ? groups : [{ name: '', rows: [] }]).forEach(addContractor);
+  reviewBody.appendChild(list);
+  reviewBody.appendChild(error);
+  addRowBtn.textContent = '+ Add contractor';
+  addRowBtn.onclick = function () { addContractor({ name: '', rows: [] }); };
+}
+
+// Returns null (and says why) if something entered would be lost or unnamed
+function collectManpower() {
+  const rows = [];
+  let problem = '';
+  reviewBody.querySelectorAll('.mpCard').forEach(function (card) {
+    const contractor = card.querySelector('.mpName').value.trim();
+    card.querySelectorAll('.mpLine').forEach(function (line) {
+      const category = line.querySelector('select').value;
+      const nos = line.querySelector('input').value;
+      if (!category && !Number(nos)) return;
+      if (!contractor) problem = 'Enter the contractor name before saving.';
+      else if (!category) problem = 'Choose a Labour Category for every number entered (' + contractor + ').';
+      rows.push({ contractor: contractor, category: category, nos: nos });
+    });
+    if (contractor && !rows.some(function (r) { return r.contractor === contractor; })) {
+      problem = 'Add at least one Labour Category for ' + contractor + ', or remove that contractor.';
+    }
+  });
+  reviewBody.querySelector('.mpError').textContent = problem;
+  return problem ? null : rows;
+}
+
 function renderReviewReadOnly(tab) {
   reviewBody.innerHTML = '';
   if (tab.id === 'header') {
@@ -564,6 +691,7 @@ function renderReviewReadOnly(tab) {
     reviewBody.innerHTML = '<p class="empty">No entries in this section yet.</p>';
     return;
   }
+  if (tab.id === 'manpower') { renderManpowerReadOnly(tab); return; }
   const keys = (tab.fields || []).map(function (f) { return f.id; });
   const labels = (tab.fields || []).map(function (f) { return f.label; });
   const table = document.createElement('table');
@@ -579,6 +707,7 @@ function renderReviewReadOnly(tab) {
 
 function renderReviewEditable(tab) {
   reviewBody.innerHTML = '';
+  addRowBtn.textContent = "Add row";
   const hasSuggestions = (!tab.rows || !tab.rows.length) && tab.suggestedRows && tab.suggestedRows.length > 0;
   if (hasSuggestions) {
     const note = document.createElement('p');
@@ -603,6 +732,8 @@ function renderReviewEditable(tab) {
     reviewBody.appendChild(dl);
     return;
   }
+
+  if (tab.id === 'manpower') { renderManpowerEditor(tab); return; }
 
   const labels = (tab.fields || []).map(function (f) { return f.label; });
   const table = document.createElement('table');
@@ -726,11 +857,12 @@ saveEditBtn.addEventListener('click', async function () {
     return;
   }
 
-  const rows = [].slice.call(reviewBody.querySelectorAll('#editTable tbody tr')).map(function (tr) {
+  const rows = currentTab.id === 'manpower' ? collectManpower() : [].slice.call(reviewBody.querySelectorAll('#editTable tbody tr')).map(function (tr) {
     const row = {};
     tr.querySelectorAll('[data-field]').forEach(function (inp) { row[inp.dataset.field] = inp.value; });
     return row;
   });
+  if (!rows) return;
   const res = await fetch('/api/session/' + sessionId + '/section/' + currentTab.id, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
     body: JSON.stringify({ rows: rows }),

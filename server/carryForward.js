@@ -1,40 +1,52 @@
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
-const nameKey = (v) => String(v ?? '').trim().toLowerCase();
+// Manpower is stored as one row per contractor + labour category: { contractor, category, nos }
+// Reports saved before this change had one column per trade; they are converted on the fly.
+const OLD_COLUMNS = {
+  carpenter: 'Carpenter', carpenterHelper: 'Carpenter Helper', barbender: 'Barbender',
+  barbenderHelper: 'Barbender Helper', mason: 'Mason', semiUnskilled: 'Semi-skilled / Unskilled',
+};
 
-/** The newest entry for each description across earlier reports (history is newest first). */
-function latestRows(history, sectionId) {
-  const latest = new Map();
-  for (const report of history) {
-    for (const row of (report.sections || {})[sectionId] || []) {
-      const key = nameKey(row.description);
-      if (key && !latest.has(key)) latest.set(key, row);
-    }
-  }
-  return latest;
+function toLabourRows(rows) {
+  return (rows || []).flatMap((row) => {
+    if ('category' in row) return [{ contractor: row.contractor || '', category: row.category || '', nos: num(row.nos) }];
+    const found = Object.keys(OLD_COLUMNS).filter((k) => num(row[k]) !== 0)
+      .map((k) => ({ contractor: row.contractor || '', category: OLD_COLUMNS[k], nos: num(row[k]) }));
+    return found.length ? found : [{ contractor: row.contractor || '', category: '', nos: 0 }];
+  });
 }
 
-/** history: every earlier report of the project, newest first. */
-function applyCarryForward(rawSections, history) {
+// Groups by contractor (ignoring case) and adds up a category entered twice
+function summarise(rows) {
+  const contractors = new Map();
+  const categories = new Map();
+  let grandTotal = 0;
+  for (const r of toLabourRows(rows)) {
+    const key = r.contractor.trim().toLowerCase();
+    if (!contractors.has(key)) contractors.set(key, { name: r.contractor, items: new Map(), total: 0 });
+    const c = contractors.get(key);
+    c.items.set(r.category, (c.items.get(r.category) || 0) + r.nos);
+    c.total += r.nos; grandTotal += r.nos;
+    if (r.category) categories.set(r.category, (categories.get(r.category) || 0) + r.nos);
+  }
+  return {
+    contractors: [...contractors.values()].map((c) => ({ name: c.name, total: c.total, items: [...c.items].map(([category, nos]) => ({ category, nos })) })),
+    categories: [...categories].map(([category, nos]) => ({ category, nos })),
+    grandTotal,
+  };
+}
+function applyCarryForward(rawSections, previous) {
   const sections = JSON.parse(JSON.stringify(rawSections));
-  const prev = history[0] ? history[0].sections : {};
-  const lastActivity = latestRows(history, 'activities');
-  const lastMaterial = latestRows(history, 'materials');
+  const prev = previous ? previous.sections : {};
   sections.activities = sections.activities.map((row) => {
-    const prevRow = lastActivity.get(nameKey(row.description));
+    const prevRow = (prev.activities || []).find((p) => String(p.description).trim().toLowerCase() === String(row.description).trim().toLowerCase());
     const prevTillDate = prevRow ? num(prevRow.qtyTillDate) : 0;
     const qtyTillDate = prevTillDate + num(row.qtyToday);
     const percentComplete = num(row.estimatedQty) ? qtyTillDate / num(row.estimatedQty) : 0;
     return { ...row, qtyTillDate, percentComplete };
   });
-  const tradeKeys = ['carpenter', 'carpenterHelper', 'barbender', 'barbenderHelper', 'mason', 'semiUnskilled'];
-  sections.manpower = sections.manpower.map((row) => {
-    const total = tradeKeys.reduce((sum, k) => sum + num(row[k]), 0);
-    return { ...row, total };
-  });
-  sections.manpowerTotals = tradeKeys.reduce((acc, k) => { acc[k] = sections.manpower.reduce((sum, r) => sum + num(r[k]), 0); return acc; }, {});
-  sections.manpowerTotals.grandTotal = sections.manpower.reduce((sum, r) => sum + num(r.total), 0);
+  sections.manpower = toLabourRows(sections.manpower);
   sections.materials = sections.materials.map((row) => {
-    const prevRow = lastMaterial.get(nameKey(row.description));
+    const prevRow = (prev.materials || []).find((p) => String(p.description).trim().toLowerCase() === String(row.description).trim().toLowerCase());
     const prevReceived = prevRow ? num(prevRow.received) : 0;
     const prevConsumption = prevRow ? num(prevRow.consumption) : 0;
     const received = prevReceived + num(row.receivedToday);
@@ -88,4 +100,4 @@ function delayedItems(rows) {
     return gap ? { description: `${name} (${gap})`, reason: '' } : null;
   }).filter(Boolean);
 }
-module.exports = { applyCarryForward, delayedItems, latestRows };
+module.exports = { applyCarryForward, delayedItems, toLabourRows, summarise };

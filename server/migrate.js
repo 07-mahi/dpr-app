@@ -11,7 +11,7 @@ async function main() {
   const sql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   console.log('Applying schema.sql ...');
   await pool.query(sql);
-  console.log('Done. Tables ready: users, projects, reports, wpr_reports.');
+  console.log('Done. Tables ready: users, projects, reports, wpr_reports, photos.');
   await pool.end();
 }
 main().catch((err) => { console.error('Migration failed:', err.message); process.exit(1); });

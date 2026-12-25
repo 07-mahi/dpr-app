@@ -39,7 +39,7 @@ async function generateExcel(finalData, outPath) {
     cell(sheet, r, 6, { formula: `D${r}-E${r}` }, { align: 'center' }); cell(sheet, r, 7, item.remark || '');
   }));
   ({ nextRow: row } = writeSection(ws, row, 'D. Machinery', ['Sr', 'Name of Machinery', 'Numbers', 'Remark'], s.machinery, (sheet, r, item) => {
-    cell(sheet, r, 2, item.name || ''); cell(sheet, r, 3, item.numbers ?? '', { align: 'center' }); cell(sheet, r, 5, item.remark || '');
+    cell(sheet, r, 2, item.name || ''); cell(sheet, r, 3, item.numbers ?? '', { align: 'center' }); cell(sheet, r, 4, item.remark || '');
   }));
   ({ nextRow: row } = writeSection(ws, row, 'E. Special Site Visits', ['Sr', 'Firm', 'Visitor', 'Purpose'], s.siteVisits, (sheet, r, item) => {
     cell(sheet, r, 2, item.firm || ''); cell(sheet, r, 3, item.visitor || ''); cell(sheet, r, 4, item.purpose || '');

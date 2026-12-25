@@ -1,9 +1,26 @@
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
-function applyCarryForward(rawSections, previous) {
+const nameKey = (v) => String(v ?? '').trim().toLowerCase();
+
+/** The newest entry for each description across earlier reports (history is newest first). */
+function latestRows(history, sectionId) {
+  const latest = new Map();
+  for (const report of history) {
+    for (const row of (report.sections || {})[sectionId] || []) {
+      const key = nameKey(row.description);
+      if (key && !latest.has(key)) latest.set(key, row);
+    }
+  }
+  return latest;
+}
+
+/** history: every earlier report of the project, newest first. */
+function applyCarryForward(rawSections, history) {
   const sections = JSON.parse(JSON.stringify(rawSections));
-  const prev = previous ? previous.sections : {};
+  const prev = history[0] ? history[0].sections : {};
+  const lastActivity = latestRows(history, 'activities');
+  const lastMaterial = latestRows(history, 'materials');
   sections.activities = sections.activities.map((row) => {
-    const prevRow = (prev.activities || []).find((p) => String(p.description).trim().toLowerCase() === String(row.description).trim().toLowerCase());
+    const prevRow = lastActivity.get(nameKey(row.description));
     const prevTillDate = prevRow ? num(prevRow.qtyTillDate) : 0;
     const qtyTillDate = prevTillDate + num(row.qtyToday);
     const percentComplete = num(row.estimatedQty) ? qtyTillDate / num(row.estimatedQty) : 0;
@@ -17,7 +34,7 @@ function applyCarryForward(rawSections, previous) {
   sections.manpowerTotals = tradeKeys.reduce((acc, k) => { acc[k] = sections.manpower.reduce((sum, r) => sum + num(r[k]), 0); return acc; }, {});
   sections.manpowerTotals.grandTotal = sections.manpower.reduce((sum, r) => sum + num(r.total), 0);
   sections.materials = sections.materials.map((row) => {
-    const prevRow = (prev.materials || []).find((p) => String(p.description).trim().toLowerCase() === String(row.description).trim().toLowerCase());
+    const prevRow = lastMaterial.get(nameKey(row.description));
     const prevReceived = prevRow ? num(prevRow.received) : 0;
     const prevConsumption = prevRow ? num(prevRow.consumption) : 0;
     const received = prevReceived + num(row.receivedToday);
@@ -71,4 +88,4 @@ function delayedItems(rows) {
     return gap ? { description: `${name} (${gap})`, reason: '' } : null;
   }).filter(Boolean);
 }
-module.exports = { applyCarryForward, delayedItems };
+module.exports = { applyCarryForward, delayedItems, latestRows };

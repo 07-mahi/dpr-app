@@ -32,9 +32,16 @@ async function loadReport(projectId, date) {
   const { rows } = await query(`SELECT data_json FROM reports WHERE project_id = $1 AND date = $2`, [projectId, date]);
   return rows[0] ? rows[0].data_json : null;
 }
-async function previousReport(projectId, beforeDate) {
-  const { rows } = await query(`SELECT data_json FROM reports WHERE project_id = $1 AND date < $2 ORDER BY date DESC LIMIT 1`, [projectId, beforeDate]);
-  return rows[0] ? rows[0].data_json : null;
+async function earlierReports(projectId, beforeDate) {
+  const { rows } = await query(`SELECT data_json FROM reports WHERE project_id = $1 AND date < $2 ORDER BY date DESC`, [projectId, beforeDate]);
+  return rows.map((r) => r.data_json);
+}
+async function savePhoto(projectId, photoPath, data) {
+  await query(`INSERT INTO photos (path, project_id, data) VALUES ($1, $2, $3)`, [photoPath, projectId, data]);
+}
+async function loadPhoto(projectId, photoPath) {
+  const { rows } = await query(`SELECT data FROM photos WHERE path = $1 AND project_id = $2`, [photoPath, projectId]);
+  return rows[0] ? rows[0].data : null;
 }
 async function listReports(projectId) {
   const { rows } = await query(`SELECT r.date, u.name AS "enteredBy", r.updated_at AS "updatedAt" FROM reports r LEFT JOIN users u ON u.id = r.entered_by WHERE r.project_id = $1 ORDER BY r.date DESC`, [projectId]);
@@ -44,4 +51,4 @@ async function recentReports(ownerUserId, limit = 4) {
   const { rows } = await query(`SELECT p.id AS "projectId", p.name AS "siteName", r.date, u.name AS "enteredBy", r.updated_at AS "updatedAt" FROM reports r JOIN projects p ON p.id = r.project_id LEFT JOIN users u ON u.id = r.entered_by WHERE p.owner_user_id = $1 ORDER BY r.updated_at DESC LIMIT $2`, [ownerUserId, limit]);
   return rows;
 }
-module.exports = { createUser, getUserByEmail, getUserById, linkGoogleId, createProject, getProject, listProjects, saveReport, loadReport, previousReport, listReports, recentReports };
+module.exports = { createUser, getUserByEmail, getUserById, linkGoogleId, createProject, getProject, listProjects, saveReport, loadReport, earlierReports, savePhoto, loadPhoto, listReports, recentReports };

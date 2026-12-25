@@ -16,7 +16,7 @@ const {
 const { createRateLimiter } = require('./rateLimit');
 const store = require('./store');
 const { config, newSession, newSessionFromReport, jumpToSection } = require('./questionEngine');
-const { applyCarryForward, delayedItems } = require('./carryForward');
+const { applyCarryForward, delayedItems, latestRows } = require('./carryForward');
 const { generateExcel } = require('./excelGenerator');
 const { generatePdf } = require('./pdfGenerator');
 
@@ -126,6 +126,20 @@ function reportUrls(base) {
     excelShareUrl: share(`${base}.xlsx`), pdfShareUrl: share(`${base}.pdf`),
   };
 }
+// Put back any photos that a redeploy removed from disk
+async function restorePhotos(projectId, finalData) {
+  const rows = [...(finalData.sections.siteImages || []), ...(finalData.sections.siteVisits || [])];
+  for (const { photoPath } of rows) {
+    if (!photoPath) continue;
+    const abs = path.join(UPLOADS_DIR, photoPath);
+    if (fs.existsSync(abs)) continue;
+    const data = await store.loadPhoto(projectId, photoPath);
+    if (!data) continue;
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, data);
+  }
+}
+
 // The server's disk is cleared on redeploy, so rebuild a missing report from the database
 async function ensureReportFile(file) {
   const filePath = path.join(OUTPUT_DIR, file);
@@ -133,6 +147,7 @@ async function ensureReportFile(file) {
   const match = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})__(\d{4}-\d{2}-\d{2})\.(xlsx|pdf)$/i.exec(file);
   const finalData = match ? await store.loadReport(match[1], match[2]) : null;
   if (!finalData) return null;
+  await restorePhotos(match[1], finalData);
   if (match[3] === 'xlsx') await generateExcel(finalData, filePath);
   else await generatePdf(finalData, filePath, UPLOADS_DIR);
   return filePath;
@@ -214,10 +229,16 @@ app.post('/api/session', async (req, res) => {
   res.json({ sessionId: id, sectionsStatus: await sectionsStatusOf(session) });
 });
 
-app.post('/api/session/:id/upload', requireOwnedSession, upload.single('photo'), (req, res) => {
+app.post('/api/session/:id/upload', requireOwnedSession, upload.single('photo'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
   const relPath = `${req.params.id}/${req.file.filename}`;
-  res.json({ path: relPath });
+  try {
+    await store.savePhoto(sessions.get(req.params.id).projectId, relPath, await fs.promises.readFile(req.file.path));
+    res.json({ path: relPath });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not save the photo. Please try again.' });
+  }
 });
 
 app.post('/api/session/:id/jump', async (req, res) => {
@@ -264,13 +285,14 @@ app.post('/api/session/:id/generate', async (req, res) => {
   if (!session) return;
   try {
     const { date } = session.answers.header;
-    const previous = await store.previousReport(session.projectId, date);
-    const computedSections = applyCarryForward(session.answers.sections, previous);
+    const history = await store.earlierReports(session.projectId, date);
+    const computedSections = applyCarryForward(session.answers.sections, history);
     const finalData = { header: session.answers.header, sections: computedSections };
     await store.saveReport(session.projectId, finalData, req.user.id);
     const base = `${session.projectId}__${date}`;
     const excelPath = path.join(OUTPUT_DIR, `${base}.xlsx`);
     const pdfPath = path.join(OUTPUT_DIR, `${base}.pdf`);
+    await restorePhotos(session.projectId, finalData);
     await generateExcel(finalData, excelPath);
     await generatePdf(finalData, pdfPath, UPLOADS_DIR);
     res.json({ ok: true, ...reportUrls(base) });
@@ -308,6 +330,7 @@ app.post('/api/reports/regenerate', async (req, res) => {
     const base = `${project.id}__${date}`;
     const excelPath = path.join(OUTPUT_DIR, `${base}.xlsx`);
     const pdfPath = path.join(OUTPUT_DIR, `${base}.pdf`);
+    await restorePhotos(project.id, finalData);
     await generateExcel(finalData, excelPath);
     await generatePdf(finalData, pdfPath, UPLOADS_DIR);
     res.json({ ok: true, ...reportUrls(base) });
@@ -317,21 +340,22 @@ app.post('/api/reports/regenerate', async (req, res) => {
   }
 });
 
-function suggestedRowsFor(sectionId, previous) {
+function suggestedRowsFor(sectionId, history) {
+  const previous = history[0];
   if (!previous) return [];
   const p = previous.sections || {};
   if (sectionId === 'manpower') return (p.manpower || []).map((r) => ({ contractor: r.contractor || '', carpenter: 0, carpenterHelper: 0, barbender: 0, barbenderHelper: 0, mason: 0, semiUnskilled: 0 }));
-  if (sectionId === 'materials') return (p.materials || []).map((r) => ({ description: r.description || '', unit: r.unit || '', receivedToday: 0, consumedToday: 0, remark: '' }));
-  if (sectionId === 'machinery') return (p.machinery || []).map((r) => ({ name: r.name || '', nos: r.nos ?? '', workDone: '', remark: '' }));
+  if (sectionId === 'materials') return [...latestRows(history, 'materials').values()].map((r) => ({ description: r.description || '', unit: r.unit || '', receivedToday: 0, consumedToday: 0, remark: '' }));
+  if (sectionId === 'machinery') return (p.machinery || []).map((r) => ({ name: r.name || '', numbers: r.numbers ?? '', workDone: '', remark: '' }));
   // Yesterday's plan becomes today's Description, Unit and "What was planned"
   if (sectionId === 'plannedVsAchieved') return (p.nextDayPlan || []).filter((r) => r.description).map((r) => ({ description: r.description, unit: r.unit || '', planned: r.plannedQty ? String(r.plannedQty) : '', achieved: '', remarks: '' }));
-  if (sectionId === 'activities') return (p.activities || []).filter((r) => Number(r.percentComplete) < 1).map((r) => ({ description: r.description || '', unit: r.unit || '', estimatedQty: r.estimatedQty ?? '', qtyToday: 0, remarks: '' }));
+  if (sectionId === 'activities') return [...latestRows(history, 'activities').values()].filter((r) => Number(r.percentComplete) < 1).map((r) => ({ description: r.description || '', unit: r.unit || '', estimatedQty: r.estimatedQty ?? '', qtyToday: 0, remarks: '' }));
   return [];
 }
 
 async function sectionsStatusOf(session) {
   const { date } = session.answers.header;
-  const previous = await store.previousReport(session.projectId, date);
+  const history = await store.earlierReports(session.projectId, date);
   const tabs = [{
     id: 'header', label: 'Report info', status: 'done', data: session.answers.header,
     fields: [
@@ -350,7 +374,7 @@ async function sectionsStatusOf(session) {
       id: sec.id, label: sec.label, status, rows,
       fields: sec.fields.map((f) => ({ id: f.id, label: f.text, type: f.type, options: f.options })),
       // Delays come from today's Planned vs Achieved; the other sections from the previous report
-      suggestedRows: rows.length > 0 ? [] : sec.id === 'delays' ? delayedItems(session.answers.sections.plannedVsAchieved) : suggestedRowsFor(sec.id, previous),
+      suggestedRows: rows.length > 0 ? [] : sec.id === 'delays' ? delayedItems(session.answers.sections.plannedVsAchieved) : suggestedRowsFor(sec.id, history),
     });
   });
   return tabs;

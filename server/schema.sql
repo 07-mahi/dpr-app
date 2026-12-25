@@ -41,3 +41,10 @@ CREATE TABLE IF NOT EXISTS wpr_reports (
   UNIQUE(project_id, week_start, week_end)
 );
 CREATE INDEX IF NOT EXISTS idx_wpr_project ON wpr_reports(project_id);
+-- Uploaded photos are kept here too, because the server's disk is cleared on redeploy
+CREATE TABLE IF NOT EXISTS photos (
+  path TEXT PRIMARY KEY,
+  project_id UUID NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  data BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

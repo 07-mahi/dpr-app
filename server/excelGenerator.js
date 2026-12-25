@@ -47,17 +47,18 @@ async function generateExcel(finalData, outPath) {
   ({ nextRow: row } = writeSection(ws, row, 'F. Site Instruction', ['Sr', 'Instruction', 'Given By', 'Remarks'], s.instructions, (sheet, r, item) => {
     cell(sheet, r, 2, item.instruction || ''); cell(sheet, r, 3, item.givenBy || ''); cell(sheet, r, 4, item.remarks || '');
   }));
-  ({ nextRow: row } = writeSection(ws, row, 'G. Planned V/S Achieved', ['Sr', 'Planned', 'Achieved', 'Remarks'], s.plannedVsAchieved, (sheet, r, item) => {
-    cell(sheet, r, 2, item.planned || ''); cell(sheet, r, 3, item.achieved || ''); cell(sheet, r, 4, item.remarks || '');
+  ({ nextRow: row } = writeSection(ws, row, 'G. Planned V/S Achieved', ['Sr', 'Description', 'Unit', 'Planned', 'Achieved', 'Remarks'], s.plannedVsAchieved, (sheet, r, item) => {
+    cell(sheet, r, 2, item.description || '', { wrap: true }); cell(sheet, r, 3, item.unit || '', { align: 'center' });
+    cell(sheet, r, 4, item.planned || '', { wrap: true }); cell(sheet, r, 5, item.achieved || '', { wrap: true }); cell(sheet, r, 6, item.remarks || '');
   }));
   ({ nextRow: row } = writeSection(ws, row, 'H. Delay', ['Sr', 'Description', 'Reason for Delay'], s.delays, (sheet, r, item) => {
     cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.reason || '');
   }));
-  ({ nextRow: row } = writeSection(ws, row, 'I. Plan for Next Day', ['Sr', 'Description', 'Planned Qty', 'Unit', 'Resource Needed'], s.nextDayPlan, (sheet, r, item) => {
+  ({ nextRow: row } = writeSection(ws, row, 'I. Plan for Next Day', ['Sr', 'Description', 'Planned Qty', 'Unit', 'Remark'], s.nextDayPlan, (sheet, r, item) => {
     cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.plannedQty ?? '', { align: 'center' });
     cell(sheet, r, 4, item.unit || '', { align: 'center' }); cell(sheet, r, 5, item.resourceNeeded || '');
   }));
-  ({ nextRow: row } = writeSection(ws, row, 'J. Petty Cash', ['Sr', 'Description', 'Amount In', 'Expenditure', 'Balance'], s.pettyCash, (sheet, r, item, i) => {
+  ({ nextRow: row } = writeSection(ws, row, 'J. Petty Cash', ['Sr', 'Description', 'Amount Received (Rs.)', 'Expenses', 'Balance'], s.pettyCash, (sheet, r, item, i) => {
     cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.amountIn ?? 0, { align: 'center' }); cell(sheet, r, 4, item.expenditure ?? 0, { align: 'center' });
     const formula = i === 0 ? `C${r}-D${r}` : `E${r - 1}+C${r}-D${r}`;
     cell(sheet, r, 5, { formula }, { align: 'center' });

@@ -1,7 +1,7 @@
 const FONT = { name: 'Arial', size: 10 };
-const TITLE_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E78' } };
-const SECTION_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9E1F2' } };
-const HEADER_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBDD7EE' } };
+const TITLE_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF142A41' } };
+const SECTION_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE9DFCF' } };
+const HEADER_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF4EFE7' } };
 const borderThin = { style: 'thin', color: { argb: 'FF000000' } };
 const BORDER = { top: borderThin, bottom: borderThin, left: borderThin, right: borderThin };
 function cell(ws, r, c, value, opts = {}) {
@@ -21,10 +21,10 @@ function mergeTitle(ws, r, c1, c2, text) {
 }
 function sectionHeader(ws, r, c1, c2, text) {
   ws.mergeCells(r, c1, r, c2);
-  cell(ws, r, c1, text, { bold: true, fill: SECTION_FILL, align: 'left' });
+  cell(ws, r, c1, text, { bold: true, fill: SECTION_FILL, align: 'left', color: 'FF002060' });
 }
 function tableHeader(ws, r, headers) {
-  headers.forEach((h, i) => cell(ws, r, i + 1, h, { bold: true, fill: HEADER_FILL, align: 'center', wrap: true }));
+  headers.forEach((h, i) => cell(ws, r, i + 1, h, { bold: true, fill: HEADER_FILL, align: 'center', wrap: true, color: 'FF002060' }));
 }
 function writeSection(ws, startRow, title, headers, rows, rowWriter, colSpan = 9) {
   let r = startRow;

@@ -37,17 +37,18 @@
           "text": "Unit",
           "type": "select",
           "options": [
-            "Cu.m",
-            "Sq.m",
+            "Cum",
+            "Sqm",
             "MT",
-            "Rm",
+            "Rmt",
             "Nos",
             "Sft",
             "Ltr",
             "KVA",
             "KLD",
-            "Nos/s.ft",
-            "Hrs"
+            "Hrs",
+            "Kg",
+            "Bags"
           ]
         },
         {
@@ -135,16 +136,18 @@
           "text": "Unit",
           "type": "select",
           "options": [
-            "cu.m",
-            "sq.m",
+            "Cum",
+            "Sqm",
             "MT",
-            "Rm",
+            "Rmt",
             "Nos",
-            "s.ft",
-            "LTR",
+            "Sft",
+            "Ltr",
             "KVA",
             "KLD",
-            "Nos/s.ft"
+            "Hrs",
+            "Kg",
+            "Bags"
           ]
         },
         {
@@ -254,6 +257,30 @@
       "promptToAddAnother": "Add another item (yes/no)",
       "fields": [
         {
+          "id": "description",
+          "text": "Description",
+          "type": "text"
+        },
+        {
+          "id": "unit",
+          "text": "Unit",
+          "type": "select",
+          "options": [
+            "Cum",
+            "Sqm",
+            "MT",
+            "Rmt",
+            "Nos",
+            "Sft",
+            "Ltr",
+            "KVA",
+            "KLD",
+            "Hrs",
+            "Kg",
+            "Bags"
+          ]
+        },
+        {
           "id": "planned",
           "text": "What was planned",
           "type": "text"
@@ -312,21 +339,23 @@
           "text": "Unit",
           "type": "select",
           "options": [
-            "Cu.m",
-            "Sq.m",
+            "Cum",
+            "Sqm",
             "MT",
-            "Rm",
+            "Rmt",
             "Nos",
             "Sft",
-            "LTR",
+            "Ltr",
             "KVA",
             "KLD",
-            "Nos/sft"
+            "Hrs",
+            "Kg",
+            "Bags"
           ]
         },
         {
           "id": "resourceNeeded",
-          "text": "Resources needed",
+          "text": "Remark",
           "type": "text",
           "optional": true
         }
@@ -346,13 +375,13 @@
         },
         {
           "id": "amountIn",
-          "text": "Amount in",
+          "text": "Amount Received (Rs.)",
           "type": "number",
           "default": 0
         },
         {
           "id": "expenditure",
-          "text": "Expenditure",
+          "text": "Expenses",
           "type": "number",
           "default": 0
         }

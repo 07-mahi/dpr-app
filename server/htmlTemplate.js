@@ -21,10 +21,10 @@ function buildHtml(finalData, uploadsDir) {
   const machinery = table(['Sr', 'Machine', 'Numbers', 'Remark'], s.machinery, (r, i) => `<td>${i + 1}</td><td>${esc(r.name)}</td><td>${num(r.numbers)}</td><td>${esc(r.remark)}</td>`);
   const siteVisits = table(['Sr', 'Firm', 'Visitor', 'Purpose'], s.siteVisits, (r, i) => `<td>${i + 1}</td><td>${esc(r.firm)}</td><td>${esc(r.visitor)}</td><td>${esc(r.purpose)}</td>`);
   const instructions = table(['Sr', 'Instruction', 'Given By', 'Remarks'], s.instructions, (r, i) => `<td>${i + 1}</td><td>${esc(r.instruction)}</td><td>${esc(r.givenBy)}</td><td>${esc(r.remarks)}</td>`);
-  const plannedVsAchieved = table(['Sr', 'Planned', 'Achieved', 'Remarks'], s.plannedVsAchieved, (r, i) => `<td>${i + 1}</td><td>${esc(r.planned)}</td><td>${esc(r.achieved)}</td><td>${esc(r.remarks)}</td>`);
+  const plannedVsAchieved = table(['Sr', 'Description', 'Unit', 'Planned', 'Achieved', 'Remarks'], s.plannedVsAchieved, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${esc(r.unit)}</td><td>${esc(r.planned)}</td><td>${esc(r.achieved)}</td><td>${esc(r.remarks)}</td>`);
   const delays = table(['Sr', 'Description', 'Reason for Delay'], s.delays, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${esc(r.reason)}</td>`);
-  const nextDayPlan = table(['Sr', 'Description', 'Planned Qty', 'Unit', 'Resource Needed'], s.nextDayPlan, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${num(r.plannedQty)}</td><td>${esc(r.unit)}</td><td>${esc(r.resourceNeeded)}</td>`);
-  const pettyCash = table(['Sr', 'Description', 'Amount In', 'Expenditure', 'Balance'], s.pettyCash, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${num(r.amountIn)}</td><td>${num(r.expenditure)}</td><td><b>${num(r.balance)}</b></td>`);
+  const nextDayPlan = table(['Sr', 'Description', 'Planned Qty', 'Unit', 'Remark'], s.nextDayPlan, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${num(r.plannedQty)}</td><td>${esc(r.unit)}</td><td>${esc(r.resourceNeeded)}</td>`);
+  const pettyCash = table(['Sr', 'Description', 'Amount Received (Rs.)', 'Expenses', 'Balance'], s.pettyCash, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${num(r.amountIn)}</td><td>${num(r.expenditure)}</td><td><b>${num(r.balance)}</b></td>`);
   const grouped = {};
   (s.siteImages || []).forEach((img) => { const tag = img.building || 'Untagged'; (grouped[tag] = grouped[tag] || []).push(img); });
   const visitPhotos = (s.siteVisits || []).filter((v) => v.photoPath);
@@ -33,14 +33,15 @@ function buildHtml(finalData, uploadsDir) {
   const images = tags.length ? tags.map((tag) => `<div class="imggroup"><div class="imgtag">${esc(tag)}</div><div class="imgrow">${grouped[tag].map((img) => { const uri = photoDataUri(img.photoPath, uploadsDir); return uri ? `<img class="sitephoto" src="${uri}" />` : `<div class="imgcard">(no photo)</div>`; }).join('')}</div></div>`).join('') : '<p class="empty">\u2014 no photos \u2014</p>';
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
   * { box-sizing: border-box; } body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #1a1a1a; margin: 24px; }
-  h1 { text-align: center; background: #1F4E78; color: #fff; padding: 8px; font-size: 16px; margin: 0 0 12px; }
+  h1 { text-align: center; background: #142A41; color: #fff; padding: 8px; font-size: 16px; margin: 0 0 12px; }
   .headerblock { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-bottom: 16px; padding: 8px; border: 1px solid #ccc; }
   .headerblock div { font-size: 12px; } .headerblock b { display: inline-block; min-width: 140px; }
-  h2 { background: #D9E1F2; padding: 4px 8px; font-size: 12px; margin: 18px 0 6px; }
+  h2 { background: #E9DFCF; color: #002060; padding: 4px 8px; font-size: 12px; margin: 18px 0 6px; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 4px; } th, td { border: 1px solid #999; padding: 3px 6px; text-align: left; font-size: 10px; }
-  th { background: #BDD7EE; } .empty { text-align: center; color: #888; font-style: italic; } .totalline { font-size: 10px; margin: 4px 0 0; color: #333; }
-  .imggroup { margin-bottom: 10px; } .imgtag { font-weight: bold; font-size: 11px; margin-bottom: 4px; } .imgrow { display: flex; flex-wrap: wrap; gap: 8px; }
-  .sitephoto { width: 160px; height: 120px; object-fit: cover; border: 1px solid #999; } .imgcard { border: 1px solid #999; padding: 6px 10px; font-size: 10px; color: #888; }
+  th { background: #F4EFE7; color: #002060; } .empty { text-align: center; color: #888; font-style: italic; } .totalline { font-size: 10px; margin: 4px 0 0; color: #333; }
+  .imggroup { margin-bottom: 10px; } .imgtag { font-weight: bold; font-size: 11px; margin-bottom: 4px; } .imgrow { display: flex; flex-wrap: wrap; gap: 12px; }
+  .imgtag { break-after: avoid; }
+  .sitephoto { width: calc(50% - 6px); height: 330px; object-fit: contain; background: #f4f5f7; border: 1px solid #999; break-inside: avoid; } .imgcard { border: 1px solid #999; padding: 6px 10px; font-size: 10px; color: #888; }
   </style></head><body>
   <h1>Daily Progress Report</h1>
   <div class="headerblock"><div><b>Owner/Client:</b> ${esc(h.companyName)}</div><div><b>PMC/Contractor:</b> ${esc(h.pmc)}</div><div><b>Site:</b> ${esc(h.siteName)}</div><div><b>Date:</b> ${esc(h.date)}</div></div>

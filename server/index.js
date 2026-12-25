@@ -126,13 +126,34 @@ function reportUrls(base) {
     excelShareUrl: share(`${base}.xlsx`), pdfShareUrl: share(`${base}.pdf`),
   };
 }
+// The server's disk is cleared on redeploy, so rebuild a missing report from the database
+async function ensureReportFile(file) {
+  const filePath = path.join(OUTPUT_DIR, file);
+  if (fs.existsSync(filePath)) return filePath;
+  const match = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})__(\d{4}-\d{2}-\d{2})\.(xlsx|pdf)$/i.exec(file);
+  const finalData = match ? await store.loadReport(match[1], match[2]) : null;
+  if (!finalData) return null;
+  if (match[3] === 'xlsx') await generateExcel(finalData, filePath);
+  else await generatePdf(finalData, filePath, UPLOADS_DIR);
+  return filePath;
+}
+
+async function sendReport(res, file) {
+  try {
+    const filePath = await ensureReportFile(file);
+    if (!filePath) return res.status(404).send('This report is no longer available. Ask the sender to generate it again.');
+    res.download(filePath, (err) => { if (err && !res.headersSent) res.status(500).send('Could not download the report.'); });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Could not prepare the report. Please try again.');
+  }
+}
+
 app.get('/share/:token', (req, res) => {
   let file;
   try { file = path.basename(jwt.verify(req.params.token, SHARE_SECRET).file); }
   catch (err) { return res.status(403).send('This link has expired or is invalid.'); }
-  res.download(path.join(OUTPUT_DIR, file), (err) => {
-    if (err && !res.headersSent) res.status(404).send('This report is no longer available. Ask the sender to generate it again.');
-  });
+  sendReport(res, file);
 });
 
 app.use('/api', requireAuth);
@@ -266,9 +287,7 @@ async function downloadReport(req, res, ext) {
     const match = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})__\d{4}-\d{2}-\d{2}\.(xlsx|pdf)$/i.exec(file);
     const project = match && match[2] === ext ? await store.getProject(match[1], req.user.id) : null;
     if (!project) return res.status(404).json({ error: 'Report not found' });
-    res.download(path.join(OUTPUT_DIR, file), (err) => {
-      if (err && !res.headersSent) res.status(404).json({ error: 'Report not found' });
-    });
+    await sendReport(res, file);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Could not download the report' });

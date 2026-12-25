@@ -149,10 +149,19 @@
 
       <div id="result" class="result hidden">
         <h2>Report generated</h2>
-        <a id="excelLink" href="#" target="_blank">Download Excel</a>
-        <a id="pdfLink" href="#" target="_blank">Download PDF</a>
-        <button type="button" id="sharePdfBtn" class="whatsappBtn">Share PDF on WhatsApp</button>
-        <button type="button" id="shareExcelBtn" class="whatsappBtn">Share Excel on WhatsApp</button>
+        <div class="fileRows">
+          <div class="fileRow fileHead" aria-hidden="true"><span></span><span>Download</span><span>WhatsApp</span></div>
+          <div class="fileRow">
+            <span class="fileName">PDF</span>
+            <a id="pdfLink" class="actionIcon downloadIcon" href="#" target="_blank" aria-label="Download PDF" title="Download PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a>
+            <button type="button" id="sharePdfBtn" class="actionIcon shareIcon" aria-label="Share PDF on WhatsApp" title="Share PDF on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.5-4.5A8 8 0 1 1 8.5 18.5z"/></svg></button>
+          </div>
+          <div class="fileRow">
+            <span class="fileName">Excel</span>
+            <a id="excelLink" class="actionIcon downloadIcon" href="#" target="_blank" aria-label="Download Excel" title="Download Excel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a>
+            <button type="button" id="shareExcelBtn" class="actionIcon shareIcon" aria-label="Share Excel on WhatsApp" title="Share Excel on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.5-4.5A8 8 0 1 1 8.5 18.5z"/></svg></button>
+          </div>
+        </div>
         <button id="restartBtn">Back to New</button>
       </div>
     </main>

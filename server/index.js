@@ -16,7 +16,7 @@ const {
 const { createRateLimiter } = require('./rateLimit');
 const store = require('./store');
 const { config, newSession, newSessionFromReport, jumpToSection } = require('./questionEngine');
-const { applyCarryForward } = require('./carryForward');
+const { applyCarryForward, delayedItems } = require('./carryForward');
 const { generateExcel } = require('./excelGenerator');
 const { generatePdf } = require('./pdfGenerator');
 
@@ -323,6 +323,8 @@ function suggestedRowsFor(sectionId, previous) {
   if (sectionId === 'manpower') return (p.manpower || []).map((r) => ({ contractor: r.contractor || '', carpenter: 0, carpenterHelper: 0, barbender: 0, barbenderHelper: 0, mason: 0, semiUnskilled: 0 }));
   if (sectionId === 'materials') return (p.materials || []).map((r) => ({ description: r.description || '', unit: r.unit || '', receivedToday: 0, consumedToday: 0, remark: '' }));
   if (sectionId === 'machinery') return (p.machinery || []).map((r) => ({ name: r.name || '', nos: r.nos ?? '', workDone: '', remark: '' }));
+  // Yesterday's "Planned activity" becomes today's Description
+  if (sectionId === 'plannedVsAchieved') return (p.nextDayPlan || []).filter((r) => r.description).map((r) => ({ description: r.description, unit: '', planned: '', achieved: '', remarks: '' }));
   if (sectionId === 'activities') return (p.activities || []).filter((r) => Number(r.percentComplete) < 1).map((r) => ({ description: r.description || '', unit: r.unit || '', estimatedQty: r.estimatedQty ?? '', qtyToday: 0, remarks: '' }));
   return [];
 }
@@ -347,7 +349,8 @@ async function sectionsStatusOf(session) {
     tabs.push({
       id: sec.id, label: sec.label, status, rows,
       fields: sec.fields.map((f) => ({ id: f.id, label: f.text, type: f.type, options: f.options })),
-      suggestedRows: rows.length === 0 ? suggestedRowsFor(sec.id, previous) : [],
+      // Delays come from today's Planned vs Achieved; the other sections from the previous report
+      suggestedRows: rows.length > 0 ? [] : sec.id === 'delays' ? delayedItems(session.answers.sections.plannedVsAchieved) : suggestedRowsFor(sec.id, previous),
     });
   });
   return tabs;

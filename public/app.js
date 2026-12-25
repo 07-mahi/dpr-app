@@ -583,7 +583,9 @@ function renderReviewEditable(tab) {
   if (hasSuggestions) {
     const note = document.createElement('p');
     note.className = 'suggestedNote';
-    note.textContent = "Pre-filled from yesterday \u2014 edit the numbers, or remove rows (\u2715) that don't apply today.";
+    note.textContent = tab.id === 'delays'
+      ? "Pre-filled from Planned V/S Achieved \u2014 add the reason, or remove rows (\u2715) that don't apply."
+      : "Pre-filled from your last report \u2014 check the values, or remove rows (\u2715) that don't apply today.";
     reviewBody.appendChild(note);
   }
   if (tab.id === 'header') {

@@ -37,4 +37,38 @@ function applyCarryForward(rawSections, previous) {
   sections.pettyCash = pettyOut;
   return sections;
 }
-module.exports = { applyCarryForward };
+// Reads "10", "1,000", "10 Cum" or "80%"; anything else (e.g. "2nd floor slab") is not a quantity
+function quantity(v) {
+  const m = /^\s*(\d[\d,]*(?:\.\d+)?)(?:\s*(%)|\s+[a-z./]+)?\s*$/i.exec(String(v ?? ''));
+  return m ? { value: Number(m[1].replace(/,/g, '')), percent: !!m[2] } : null;
+}
+const round = (n) => Math.round(n * 100) / 100;
+
+/** How far behind a Planned vs Achieved row is, or null if it isn't (or can't be told). */
+function shortfall(row) {
+  const planned = quantity(row.planned);
+  const achieved = quantity(row.achieved);
+  const unit = row.unit ? ` ${row.unit}` : '';
+  if (achieved) {
+    if (achieved.percent) {
+      const target = planned && planned.percent ? planned.value : 100;
+      if (achieved.value >= target) return null;
+      if (planned && !planned.percent) return `short by ${round(planned.value * (1 - achieved.value / 100))}${unit}`;
+      return `${round(target - achieved.value)}% pending`;
+    }
+    if (!planned || planned.percent || achieved.value >= planned.value) return null;
+    return `short by ${round(planned.value - achieved.value)}${unit}`;
+  }
+  const status = String(row.achieved ?? '');
+  if (/\bno delay\b|\bon time\b/i.test(status)) return null;
+  return /\b(not|pending|delayed|delay|partial|partially|in ?progress|wip|incomplete|on hold|remaining)\b/i.test(status) ? status.trim() : null;
+}
+
+function delayedItems(rows) {
+  return (rows || []).map((row) => {
+    const name = String(row.description || row.planned || '').trim();
+    const gap = name ? shortfall(row) : null;
+    return gap ? { description: `${name} (${gap})`, reason: '' } : null;
+  }).filter(Boolean);
+}
+module.exports = { applyCarryForward, delayedItems };

@@ -478,6 +478,16 @@ function addMsg(text, who) {
   chatEl.scrollTop = chatEl.scrollHeight;
 }
 
+function showCaughtUp() {
+  addMsg("You're all caught up here. Generate your report when ready.", 'system');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'primaryBtn caughtUpBtn';
+  btn.textContent = 'Generate report';
+  btn.addEventListener('click', function () { generateReport(); });
+  chatEl.appendChild(btn);
+}
+
 async function jumpToSection(sectionId) {
   const res = await fetch('/api/session/' + sessionId + '/jump', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
@@ -527,7 +537,7 @@ async function advanceGuidedFlow(sectionsStatus) {
     guidedMode = false;
     showMainView('chat');
     chatEl.innerHTML = '';
-    addMsg("You're all caught up here. Open the progress menu (top right) to add more, or generate your report when ready.", 'system');
+    showCaughtUp();
     return;
   }
   await jumpToSection(next.id);
@@ -803,8 +813,45 @@ async function openReportForEditing(projectId, date) {
   sessionId = data.sessionId;
   activeSessionLabel.textContent = 'Editing \u2014 ' + date;
   renderProgress(data.sectionsStatus);
-  addMsg("You're all caught up here. Open the progress menu (top right) to add more, or generate your report when ready.", 'system');
+  showCaughtUp();
 }
+
+// ---- WhatsApp sharing ----
+let shareData = null;
+let sharePdfFile = null;
+
+function prepareShare(data) {
+  shareData = data;
+  sharePdfFile = null;
+  // Fetch the PDF now: browsers only allow sharing immediately after a tap
+  fetch(data.pdfUrl, { credentials: 'include' })
+    .then(function (res) { return res.ok ? res.blob() : null; })
+    .then(function (blob) {
+      if (blob && shareData === data) sharePdfFile = new File([blob], 'Daily-Progress-Report.pdf', { type: 'application/pdf' });
+    })
+    .catch(function () {});
+}
+
+function openWhatsApp(label, path) {
+  const text = 'Daily Progress Report (' + label + '), link valid for 7 days: ' + window.location.origin + path;
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+document.getElementById('sharePdfBtn').addEventListener('click', function () {
+  if (!shareData) return;
+  const files = sharePdfFile ? [sharePdfFile] : null;
+  if (files && navigator.canShare && navigator.canShare({ files: files })) {
+    navigator.share({ files: files, title: 'Daily Progress Report' }).catch(function (err) {
+      if (err.name !== 'AbortError') openWhatsApp('PDF', shareData.pdfShareUrl);
+    });
+  } else {
+    openWhatsApp('PDF', shareData.pdfShareUrl);
+  }
+});
+
+document.getElementById('shareExcelBtn').addEventListener('click', function () {
+  if (shareData) openWhatsApp('Excel', shareData.excelShareUrl);
+});
 
 async function generateReport() {
   const res = await fetch('/api/session/' + sessionId + '/generate', { method: 'POST', credentials: 'include' });
@@ -813,6 +860,7 @@ async function generateReport() {
   showMainView('result');
   document.getElementById('excelLink').href = data.excelUrl;
   document.getElementById('pdfLink').href = data.pdfUrl;
+  prepareShare(data);
   loadRecents();
 }
 

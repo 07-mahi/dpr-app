@@ -209,3 +209,12 @@ button.isLoading > * { visibility: hidden; }
 div.isLoading::after { left: auto; right: 10px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes netSlide { to { background-position: -200% 0; } }
+
+.caughtUpBtn { align-self: center; flex-shrink: 0; min-width: 200px; padding: 12px 24px; }
+
+/* Desktop only: action buttons sit directly under the table and move down as rows are added */
+@media (min-width: 769px) and (min-height: 501px), (min-width: 769px) and (pointer: fine) {
+  .reviewBody { flex: 0 0 auto; }
+}
+
+.whatsappBtn { padding: 10px 14px; border: none; border-radius: 8px; background: #128C7E; color: #fff; font-size: 14px; cursor: pointer; }

@@ -6,6 +6,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
 const multer = require('multer');
+const jwt = require('jsonwebtoken');
 const { nanoid } = require('nanoid');
 
 const {
@@ -31,7 +32,6 @@ const OUTPUT_DIR = path.join(__dirname, 'data', 'generated');
 const UPLOADS_DIR = path.join(__dirname, 'data', 'uploads');
 fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-app.use('/uploads', express.static(UPLOADS_DIR));
 
 const upload = multer({
   storage: multer.diskStorage({
@@ -116,6 +116,25 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
 
+// ---- Share links: open without login, expire after 7 days ----
+// Separate secret, so a share link can never be used as a login token
+const SHARE_SECRET = `${process.env.JWT_SECRET}:share`;
+function reportUrls(base) {
+  const share = (file) => `/share/${jwt.sign({ file }, SHARE_SECRET, { expiresIn: '7d' })}`;
+  return {
+    excelUrl: `/api/download/excel/${base}.xlsx`, pdfUrl: `/api/download/pdf/${base}.pdf`,
+    excelShareUrl: share(`${base}.xlsx`), pdfShareUrl: share(`${base}.pdf`),
+  };
+}
+app.get('/share/:token', (req, res) => {
+  let file;
+  try { file = path.basename(jwt.verify(req.params.token, SHARE_SECRET).file); }
+  catch (err) { return res.status(403).send('This link has expired or is invalid.'); }
+  res.download(path.join(OUTPUT_DIR, file), (err) => {
+    if (err && !res.headersSent) res.status(404).send('This report is no longer available. Ask the sender to generate it again.');
+  });
+});
+
 app.use('/api', requireAuth);
 
 app.get('/api/projects', async (req, res) => {
@@ -177,7 +196,7 @@ app.post('/api/session', async (req, res) => {
 app.post('/api/session/:id/upload', requireOwnedSession, upload.single('photo'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
   const relPath = `${req.params.id}/${req.file.filename}`;
-  res.json({ path: relPath, url: `/uploads/${relPath}` });
+  res.json({ path: relPath });
 });
 
 app.post('/api/session/:id/jump', async (req, res) => {
@@ -202,11 +221,15 @@ app.patch('/api/session/:id/section/:sectionId', async (req, res) => {
   const sec = config.sections.find((s) => s.id === req.params.sectionId);
   if (!sec) return res.status(404).json({ error: 'Unknown section' });
   const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
+  const existingPhotos = new Set((session.answers.sections[sec.id] || []).map((r) => r.photoPath));
+  const ownUpload = (p) => p.startsWith(`${req.params.id}/`) && /^[a-zA-Z0-9._-]+$/.test(p.slice(req.params.id.length + 1));
   const coerced = rows.map((row) => {
     const out = {};
     sec.fields.forEach((f) => {
       const raw = row[f.id];
       out[f.id] = f.type === 'number' ? (Number.isFinite(Number(raw)) ? Number(raw) : (f.default ?? 0)) : String(raw ?? '').trim();
+      // Photos must come from this session's uploads, or already be part of this report
+      if (f.type === 'image' && !ownUpload(out[f.id]) && !existingPhotos.has(out[f.id])) out[f.id] = '';
     });
     return out;
   });
@@ -229,15 +252,30 @@ app.post('/api/session/:id/generate', async (req, res) => {
     const pdfPath = path.join(OUTPUT_DIR, `${base}.pdf`);
     await generateExcel(finalData, excelPath);
     await generatePdf(finalData, pdfPath, UPLOADS_DIR);
-    res.json({ ok: true, excelUrl: `/api/download/excel/${base}.xlsx`, pdfUrl: `/api/download/pdf/${base}.pdf` });
+    res.json({ ok: true, ...reportUrls(base) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: err.message });
   }
 });
 
-app.get('/api/download/excel/:filename', (req, res) => { res.download(path.join(OUTPUT_DIR, req.params.filename)); });
-app.get('/api/download/pdf/:filename', (req, res) => { res.download(path.join(OUTPUT_DIR, req.params.filename)); });
+// Report files are named <projectId>__<date>.<ext>; only the project's owner may download them
+async function downloadReport(req, res, ext) {
+  try {
+    const file = req.params.filename;
+    const match = /^([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})__\d{4}-\d{2}-\d{2}\.(xlsx|pdf)$/i.exec(file);
+    const project = match && match[2] === ext ? await store.getProject(match[1], req.user.id) : null;
+    if (!project) return res.status(404).json({ error: 'Report not found' });
+    res.download(path.join(OUTPUT_DIR, file), (err) => {
+      if (err && !res.headersSent) res.status(404).json({ error: 'Report not found' });
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Could not download the report' });
+  }
+}
+app.get('/api/download/excel/:filename', (req, res) => downloadReport(req, res, 'xlsx'));
+app.get('/api/download/pdf/:filename', (req, res) => downloadReport(req, res, 'pdf'));
 
 app.get('/api/reports/recent', async (req, res) => { res.json(await store.recentReports(req.user.id, 4)); });
 
@@ -253,7 +291,7 @@ app.post('/api/reports/regenerate', async (req, res) => {
     const pdfPath = path.join(OUTPUT_DIR, `${base}.pdf`);
     await generateExcel(finalData, excelPath);
     await generatePdf(finalData, pdfPath, UPLOADS_DIR);
-    res.json({ ok: true, excelUrl: `/api/download/excel/${base}.xlsx`, pdfUrl: `/api/download/pdf/${base}.pdf` });
+    res.json({ ok: true, ...reportUrls(base) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: err.message });

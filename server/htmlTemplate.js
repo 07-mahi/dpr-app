@@ -1,4 +1,5 @@
 const { summarise } = require('./carryForward');
+const LOGO = `data:image/png;base64,${require('fs').readFileSync(require('path').join(__dirname, 'assets', 'bricklane-logo.png')).toString('base64')}`;
 function esc(v) { if (v === null || v === undefined) return ''; return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pct(v) { const n = Number(v) || 0; return `${Math.round(n * 100)}%`; }
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : ''; }
@@ -36,7 +37,8 @@ function buildHtml(finalData, uploadsDir) {
   const images = tags.length ? tags.map((tag) => `<div class="imggroup"><div class="imgtag">${esc(tag)}</div><div class="imgrow">${grouped[tag].map((img) => { const uri = photoDataUri(img.photoPath, uploadsDir); return uri ? `<img class="sitephoto" src="${uri}" />` : `<div class="imgcard">(no photo)</div>`; }).join('')}</div></div>`).join('') : '<p class="empty">\u2014 no photos \u2014</p>';
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
   * { box-sizing: border-box; } body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #1a1a1a; margin: 24px; }
-  h1 { text-align: center; background: #142A41; color: #fff; padding: 8px; font-size: 16px; margin: 0 0 12px; }
+  h1 { text-align: center; background: #142A41; color: #fff; padding: 8px; font-size: 16px; margin: 0; flex: 1; }
+  .titlerow { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; } .logo { height: 64px; width: 80px; }
   .headerblock { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-bottom: 16px; padding: 8px; border: 1px solid #ccc; }
   .headerblock div { font-size: 12px; } .headerblock b { display: inline-block; min-width: 140px; }
   h2 { background: #E9DFCF; color: #002060; padding: 4px 8px; font-size: 12px; margin: 18px 0 6px; }
@@ -46,7 +48,7 @@ function buildHtml(finalData, uploadsDir) {
   .imgtag { break-after: avoid; }
   .sitephoto { width: calc(50% - 6px); height: 330px; object-fit: contain; background: #f4f5f7; border: 1px solid #999; break-inside: avoid; } .imgcard { border: 1px solid #999; padding: 6px 10px; font-size: 10px; color: #888; }
   </style></head><body>
-  <h1>Daily Progress Report</h1>
+  <div class="titlerow"><h1>Daily Progress Report</h1><img class="logo" alt="Bricklane" src="${LOGO}" /></div>
   <div class="headerblock"><div><b>Owner/Client:</b> ${esc(h.companyName)}</div><div><b>PMC/Contractor:</b> ${esc(h.pmc)}</div><div><b>Site:</b> ${esc(h.siteName)}</div><div><b>Date:</b> ${esc(h.date)}</div></div>
   <h2>A. Day's Activities</h2>${activities}
   <h2>B. Buildingwise Manpower</h2>${manpower}

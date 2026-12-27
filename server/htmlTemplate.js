@@ -1,5 +1,9 @@
 const { summarise } = require('./carryForward');
-const LOGO = `data:image/png;base64,${require('fs').readFileSync(require('path').join(__dirname, 'assets', 'bricklane-logo.png')).toString('base64')}`;
+// A missing logo must not stop the server: reports are then made without it
+const LOGO_PATH = require('path').join(__dirname, 'assets', 'bricklane-logo.png');
+const HAS_LOGO = require('fs').existsSync(LOGO_PATH);
+if (!HAS_LOGO) console.warn(`Report logo not found: ${LOGO_PATH}`);
+const LOGO = HAS_LOGO ? `<img class="logo" alt="Bricklane" src="data:image/png;base64,${require('fs').readFileSync(LOGO_PATH).toString('base64')}" />` : '';
 function esc(v) { if (v === null || v === undefined) return ''; return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function pct(v) { const n = Number(v) || 0; return `${Math.round(n * 100)}%`; }
 function num(v) { const n = Number(v); return Number.isFinite(n) ? n : ''; }
@@ -48,7 +52,7 @@ function buildHtml(finalData, uploadsDir) {
   .imgtag { break-after: avoid; }
   .sitephoto { width: calc(50% - 6px); height: 330px; object-fit: contain; background: #f4f5f7; border: 1px solid #999; break-inside: avoid; } .imgcard { border: 1px solid #999; padding: 6px 10px; font-size: 10px; color: #888; }
   </style></head><body>
-  <div class="titlerow"><h1>Daily Progress Report</h1><img class="logo" alt="Bricklane" src="${LOGO}" /></div>
+  <div class="titlerow"><h1>Daily Progress Report</h1>${LOGO}</div>
   <div class="headerblock"><div><b>Owner/Client:</b> ${esc(h.companyName)}</div><div><b>PMC/Contractor:</b> ${esc(h.pmc)}</div><div><b>Site:</b> ${esc(h.siteName)}</div><div><b>Date:</b> ${esc(h.date)}</div></div>
   <h2>A. Day's Activities</h2>${activities}
   <h2>B. Buildingwise Manpower</h2>${manpower}

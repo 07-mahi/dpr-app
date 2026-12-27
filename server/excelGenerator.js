@@ -12,7 +12,8 @@ async function generateExcel(finalData, outPath) {
   mergeTitle(ws, row, 1, 6, 'DAILY PROGRESS REPORT');
   ws.mergeCells(row, 7, row, 9);
   ws.getRow(row).height = 52; // points, tall enough for the logo
-  const logo = wb.addImage({ filename: path.join(__dirname, 'assets', 'bricklane-logo.png'), extension: 'png' });
+  const logoPath = path.join(__dirname, 'assets', 'bricklane-logo.png');
+  const logo = fs.existsSync(logoPath) ? wb.addImage({ filename: logoPath, extension: 'png' }) : null;
   const logoRow = row - 1;
   row += 1;
   [['Owner/Client', h.companyName], ['PMC/Contractor', h.pmc], ['Name of project / site', h.siteName], ['Date', h.date]].forEach(([label, value]) => {
@@ -126,7 +127,7 @@ async function generateExcel(finalData, outPath) {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   // Placed after the column widths are set, so it sits against the right edge (column I)
   const colPx = Math.floor((ws.getColumn(9).width || 9) * 7 + 5);
-  ws.addImage(logo, { tl: { col: 8 + Math.max(0, colPx - 80) / colPx, row: logoRow + 0.04 }, ext: { width: 80, height: 64 } });
+  if (logo !== null) ws.addImage(logo, { tl: { col: 8 + Math.max(0, colPx - 80) / colPx, row: logoRow + 0.04 }, ext: { width: 80, height: 64 } });
   await wb.xlsx.writeFile(outPath);
   return outPath;
 }

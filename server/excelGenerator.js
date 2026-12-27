@@ -9,13 +9,14 @@ async function generateExcel(finalData, outPath) {
   const h = finalData.header;
   const s = finalData.sections;
   let row = 1;
-  mergeTitle(ws, row, 1, 6, 'DAILY PROGRESS REPORT');
-  ws.mergeCells(row, 7, row, 9);
-  ws.getRow(row).height = 52; // points, tall enough for the logo
+  // Logo gets its own row above the title banner
+  ws.mergeCells(row, 1, row, 9);
+  ws.getRow(row).height = 82; // points, tall enough for the logo
   const logoPath = path.join(__dirname, 'assets', 'bricklane-logo.png');
   const logo = fs.existsSync(logoPath) ? wb.addImage({ filename: logoPath, extension: 'png' }) : null;
   const logoRow = row - 1;
   row += 1;
+  mergeTitle(ws, row, 1, 9, 'DAILY PROGRESS REPORT'); row += 1;
   [['Owner/Client', h.companyName], ['PMC/Contractor', h.pmc], ['Name of project / site', h.siteName], ['Date', h.date]].forEach(([label, value]) => {
     ws.mergeCells(row, 1, row, 3); cell(ws, row, 1, label, { bold: true });
     ws.mergeCells(row, 4, row, 9); cell(ws, row, 4, value || ''); row += 1;
@@ -125,9 +126,12 @@ async function generateExcel(finalData, outPath) {
   ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
   ws.views = [{ state: 'frozen', ySplit: 6 }];
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  // Placed after the column widths are set, so it sits against the right edge (column I)
-  const colPx = Math.floor((ws.getColumn(9).width || 9) * 7 + 5);
-  if (logo !== null) ws.addImage(logo, { tl: { col: 8 + Math.max(0, colPx - 80) / colPx, row: logoRow + 0.04 }, ext: { width: 80, height: 64 } });
+  // Placed after the column widths are set, so its right edge lines up with column I
+  const px = (c) => Math.floor((ws.getColumn(c).width || 9) * 7 + 5);
+  let col = 9;
+  let left = 130; // logo width still to fit, counting back from the right edge
+  while (left > px(col)) { left -= px(col); col -= 1; }
+  if (logo !== null) ws.addImage(logo, { tl: { col: col - 1 + (px(col) - left) / px(col), row: logoRow + 0.02 }, ext: { width: 130, height: 104 } });
   await wb.xlsx.writeFile(outPath);
   return outPath;
 }

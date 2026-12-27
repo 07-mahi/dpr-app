@@ -19,19 +19,25 @@ function photoDataUri(photoPath, uploadsDir) {
 function table(headers, rows, rowRenderer) {
   return `<table><thead><tr>${headers.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map((row, i) => `<tr>${rowRenderer(row, i)}</tr>`).join('') : `<tr><td colspan="${headers.length}" class="empty">\u2014 none \u2014</td></tr>`}</tbody></table>`;
 }
+// Keeps a heading on the same page as its table. Short sections move as one block;
+// long ones may split between rows, but never straight after the heading.
+function section(title, body) {
+  const short = body.startsWith('<table') && body.split('<tr').length <= 16;
+  return `<div class="${short ? 'keep' : 'flow'}"><h2>${title}</h2>${body}</div>`;
+}
 function buildHtml(finalData, uploadsDir) {
   const h = finalData.header; const s = finalData.sections;
   const activities = table(['Sr', 'Description', 'Unit', 'Estimated Qty', 'Qty Till Date', 'Qty Today', '% Comp.', 'Remarks'], s.activities, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${esc(r.unit)}</td><td>${num(r.estimatedQty)}</td><td>${num(r.qtyTillDate)}</td><td>${num(r.qtyToday)}</td><td>${pct(r.percentComplete)}</td><td>${esc(r.remarks)}</td>`);
   const mp = summarise(s.manpower);
   const mpBody = mp.contractors.map((c, i) => c.items.map((it, n) => `<tr>${n ? '' : `<td rowspan="${c.items.length + 1}">${i + 1}</td><td rowspan="${c.items.length + 1}">${esc(c.name)}</td>`}<td>${esc(it.category || '\u2014')}</td><td>${it.nos}</td></tr>`).join('') + `<tr><td><b>Contractor total</b></td><td><b>${c.total}</b></td></tr>`).join('');
   const manpower = `<table><thead><tr><th>Sr</th><th>Contractor</th><th>Labour Category</th><th>Nos</th></tr></thead><tbody>${mpBody || '<tr><td colspan="4" class="empty">\u2014 none \u2014</td></tr>'}</tbody></table>` + (mp.contractors.length ? `<div class="totalline">${mp.categories.map((c) => `${esc(c.category)} ${c.nos}`).join(', ')}${mp.categories.length ? '. ' : ''}<b>Grand total ${mp.grandTotal}</b></div>` : '');
-  const materials = table(['Sr', 'Description', 'Unit', 'Total Received', 'Consumption', 'Balance', 'Remark'], s.materials, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${esc(r.unit)}</td><td>${num(r.received)}</td><td>${num(r.consumption)}</td><td><b>${num(r.balance)}</b></td><td>${esc(r.remark)}</td>`);
-  const machinery = table(['Sr', 'Machine', 'Numbers', 'Remark'], s.machinery, (r, i) => `<td>${i + 1}</td><td>${esc(r.name)}</td><td>${num(r.numbers)}</td><td>${esc(r.remark)}</td>`);
+  const materials = table(['Sr', 'Description', 'Unit', 'Total Received', 'Consumption', 'Balance', 'Remarks'], s.materials, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${esc(r.unit)}</td><td>${num(r.received)}</td><td>${num(r.consumption)}</td><td><b>${num(r.balance)}</b></td><td>${esc(r.remark)}</td>`);
+  const machinery = table(['Sr', 'Machine', 'Numbers', 'Remarks'], s.machinery, (r, i) => `<td>${i + 1}</td><td>${esc(r.name)}</td><td>${num(r.numbers)}</td><td>${esc(r.remark)}</td>`);
   const siteVisits = table(['Sr', 'Firm', 'Visitor', 'Purpose'], s.siteVisits, (r, i) => `<td>${i + 1}</td><td>${esc(r.firm)}</td><td>${esc(r.visitor)}</td><td>${esc(r.purpose)}</td>`);
   const instructions = table(['Sr', 'Instruction', 'Given By', 'Remarks'], s.instructions, (r, i) => `<td>${i + 1}</td><td>${esc(r.instruction)}</td><td>${esc(r.givenBy)}</td><td>${esc(r.remarks)}</td>`);
   const plannedVsAchieved = table(['Sr', 'Description', 'Unit', 'Planned', 'Achieved', 'Remarks'], s.plannedVsAchieved, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${esc(r.unit)}</td><td>${esc(r.planned)}</td><td>${esc(r.achieved)}</td><td>${esc(r.remarks)}</td>`);
   const delays = table(['Sr', 'Description', 'Reason for Delay'], s.delays, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${esc(r.reason)}</td>`);
-  const nextDayPlan = table(['Sr', 'Description', 'Planned Qty', 'Unit', 'Remark'], s.nextDayPlan, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${num(r.plannedQty)}</td><td>${esc(r.unit)}</td><td>${esc(r.resourceNeeded)}</td>`);
+  const nextDayPlan = table(['Sr', 'Description', 'Planned Qty', 'Unit', 'Remarks'], s.nextDayPlan, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${num(r.plannedQty)}</td><td>${esc(r.unit)}</td><td>${esc(r.resourceNeeded)}</td>`);
   const pettyCash = table(['Sr', 'Description', 'Amount Received (Rs.)', 'Expenses', 'Balance'], s.pettyCash, (r, i) => `<td>${i + 1}</td><td>${esc(r.description)}</td><td>${num(r.amountIn)}</td><td>${num(r.expenditure)}</td><td><b>${num(r.balance)}</b></td>`);
   const grouped = {};
   (s.siteImages || []).forEach((img) => { const tag = img.building || 'Untagged'; (grouped[tag] = grouped[tag] || []).push(img); });
@@ -48,23 +54,24 @@ function buildHtml(finalData, uploadsDir) {
   h2 { background: #E9DFCF; color: #002060; padding: 4px 8px; font-size: 12px; margin: 18px 0 6px; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 4px; } th, td { border: 1px solid #999; padding: 3px 6px; text-align: left; font-size: 10px; }
   th { background: #F4EFE7; color: #002060; } .empty { text-align: center; color: #888; font-style: italic; } .totalline { font-size: 10px; margin: 4px 0 0; color: #333; }
+  .keep { break-inside: avoid; } h2 { break-after: avoid; } tr { break-inside: avoid; }
   .imggroup { margin-bottom: 10px; } .imgtag { font-weight: bold; font-size: 11px; margin-bottom: 4px; } .imgrow { display: flex; flex-wrap: wrap; gap: 12px; }
   .imgtag { break-after: avoid; }
   .sitephoto { width: calc(50% - 6px); height: 330px; object-fit: contain; background: #f4f5f7; border: 1px solid #999; break-inside: avoid; } .imgcard { border: 1px solid #999; padding: 6px 10px; font-size: 10px; color: #888; }
   </style></head><body>
   ${LOGO}<h1>Daily Progress Report</h1>
   <div class="headerblock"><div><b>Owner/Client:</b> ${esc(h.companyName)}</div><div><b>PMC/Contractor:</b> ${esc(h.pmc)}</div><div><b>Site:</b> ${esc(h.siteName)}</div><div><b>Date:</b> ${esc(h.date)}</div></div>
-  <h2>A. Day's Activities</h2>${activities}
-  <h2>B. Buildingwise Manpower</h2>${manpower}
-  <h2>C. Material Status</h2>${materials}
-  <h2>D. Machinery</h2>${machinery}
-  <h2>E. Special Site Visits</h2>${siteVisits}
-  <h2>F. Site Instruction</h2>${instructions}
-  <h2>G. Planned V/S Achieved</h2>${plannedVsAchieved}
-  <h2>H. Delay</h2>${delays}
-  <h2>I. Plan for Next Day</h2>${nextDayPlan}
-  <h2>J. Petty Cash</h2>${pettyCash}
-  <h2>K. Site Images</h2>${images}
+  ${section("A. Day's Activities", activities)}
+  ${section("B. Buildingwise Manpower", manpower)}
+  ${section("C. Material Status", materials)}
+  ${section("D. Machinery", machinery)}
+  ${section("E. Special Site Visits", siteVisits)}
+  ${section("F. Site Instruction", instructions)}
+  ${section("G. Planned V/S Achieved", plannedVsAchieved)}
+  ${section("H. Delay", delays)}
+  ${section("I. Plan for Next Day", nextDayPlan)}
+  ${section("J. Petty Cash", pettyCash)}
+  ${section("K. Site Images", images)}
   </body></html>`;
 }
 module.exports = { buildHtml };

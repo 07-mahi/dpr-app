@@ -151,7 +151,7 @@
         },
         {
           "id": "remark",
-          "text": "Remark",
+          "text": "Remarks",
           "type": "text",
           "optional": true
         }
@@ -176,7 +176,7 @@
         },
         {
           "id": "remark",
-          "text": "Remark",
+          "text": "Remarks",
           "type": "text",
           "optional": true
         }
@@ -342,7 +342,7 @@
         },
         {
           "id": "resourceNeeded",
-          "text": "Remark",
+          "text": "Remarks",
           "type": "text",
           "optional": true
         }

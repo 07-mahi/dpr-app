@@ -138,11 +138,19 @@ async function ensureReportFile(file) {
   return filePath;
 }
 
+// Name the person sees on the downloaded file: "<Project name> - <report date>.<ext>"
+async function downloadName(file) {
+  const [, projectId, date, ext] = /^(.+)__(\d{4}-\d{2}-\d{2})\.(\w+)$/.exec(file) || [];
+  const data = projectId ? await store.loadReport(projectId, date) : null;
+  const site = String((data && data.header.siteName) || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').trim();
+  return site ? `${site} - ${date}.${ext}` : file;
+}
+
 async function sendReport(res, file) {
   try {
     const filePath = await ensureReportFile(file);
     if (!filePath) return res.status(404).send('This report is no longer available. Ask the sender to generate it again.');
-    res.download(filePath, (err) => { if (err && !res.headersSent) res.status(500).send('Could not download the report.'); });
+    res.download(filePath, await downloadName(file), (err) => { if (err && !res.headersSent) res.status(500).send('Could not download the report.'); });
   } catch (err) {
     console.error(err);
     res.status(500).send('Could not prepare the report. Please try again.');

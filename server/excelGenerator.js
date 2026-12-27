@@ -60,12 +60,12 @@ async function generateExcel(finalData, outPath) {
     ws.mergeCells(row, 1, row, 9); cell(ws, row, 1, '\u2014 none \u2014', { italic: true, align: 'center' }); row += 1;
   }
   row += 1;
-  ({ nextRow: row } = writeSection(ws, row, 'C. Material Status', ['Sr', 'Description', 'Unit', 'Total Received', 'Consumption', 'Balance', 'Remark'], s.materials, (sheet, r, item) => {
+  ({ nextRow: row } = writeSection(ws, row, 'C. Material Status', ['Sr', 'Description', 'Unit', 'Total Received', 'Consumption', 'Balance', 'Remarks'], s.materials, (sheet, r, item) => {
     cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.unit || '', { align: 'center' });
     cell(sheet, r, 4, item.received ?? 0, { align: 'center' }); cell(sheet, r, 5, item.consumption ?? 0, { align: 'center' });
     cell(sheet, r, 6, { formula: `D${r}-E${r}` }, { align: 'center' }); cell(sheet, r, 7, item.remark || '');
   }));
-  ({ nextRow: row } = writeSection(ws, row, 'D. Machinery', ['Sr', 'Name of Machinery', 'Numbers', 'Remark'], s.machinery, (sheet, r, item) => {
+  ({ nextRow: row } = writeSection(ws, row, 'D. Machinery', ['Sr', 'Name of Machinery', 'Numbers', 'Remarks'], s.machinery, (sheet, r, item) => {
     cell(sheet, r, 2, item.name || ''); cell(sheet, r, 3, item.numbers ?? '', { align: 'center' }); cell(sheet, r, 5, item.remark || '');
   }));
   ({ nextRow: row } = writeSection(ws, row, 'E. Special Site Visits', ['Sr', 'Firm', 'Visitor', 'Purpose'], s.siteVisits, (sheet, r, item) => {
@@ -81,7 +81,7 @@ async function generateExcel(finalData, outPath) {
   ({ nextRow: row } = writeSection(ws, row, 'H. Delay', ['Sr', 'Description', 'Reason for Delay'], s.delays, (sheet, r, item) => {
     cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.reason || '');
   }));
-  ({ nextRow: row } = writeSection(ws, row, 'I. Plan for Next Day', ['Sr', 'Description', 'Planned Qty', 'Unit', 'Remark'], s.nextDayPlan, (sheet, r, item) => {
+  ({ nextRow: row } = writeSection(ws, row, 'I. Plan for Next Day', ['Sr', 'Description', 'Planned Qty', 'Unit', 'Remarks'], s.nextDayPlan, (sheet, r, item) => {
     cell(sheet, r, 2, item.description || ''); cell(sheet, r, 3, item.plannedQty ?? '', { align: 'center' });
     cell(sheet, r, 4, item.unit || '', { align: 'center' }); cell(sheet, r, 5, item.resourceNeeded || '');
   }));

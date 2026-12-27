@@ -959,9 +959,18 @@ function prepareShare(data) {
   sharePdfFile = null;
   // Fetch the PDF now: browsers only allow sharing immediately after a tap
   fetch(data.pdfUrl, { credentials: 'include' })
-    .then(function (res) { return res.ok ? res.blob() : null; })
-    .then(function (blob) {
-      if (blob && shareData === data) sharePdfFile = new File([blob], 'Daily-Progress-Report.pdf', { type: 'application/pdf' });
+    .then(function (res) {
+      if (!res.ok) return null;
+      // Share the PDF under the same name the server gives the download
+      const header = res.headers.get('Content-Disposition') || '';
+      const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header);
+      const plain = /filename="([^"]+)"/i.exec(header);
+      const name = encoded ? decodeURIComponent(encoded[1]) : plain ? plain[1] : 'Daily-Progress-Report.pdf';
+      return res.blob().then(function (blob) { return { blob: blob, name: name }; });
+    })
+    .then(function (file) {
+      const blob = file && file.blob;
+      if (blob && shareData === data) sharePdfFile = new File([blob], file.name, { type: 'application/pdf' });
     })
     .catch(function () {});
 }
